@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AtomicLithosphere — Rocks, minerals, chemistry, and structure</title>
+  <script type="importmap">
+  {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.176.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.176.0/examples/jsm/"}}
+  </script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@300;400;500;600;700&display=swap');
+
+    :root {
+      --bg: #0c0c0e;
+      --bg2: #161618;
+      --surface: rgba(24, 24, 28, 0.88);
+      --text: #f0ebe3;
+      --muted: #a8a097;
+      --accent: #c05a35;
+      --accent-glow: rgba(192, 90, 53, 0.30);
+      --green: #6b9b5e;
+      --copper: #b87d56;
+      --line: rgba(168, 160, 151, 0.15);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      min-height: 100vh;
+      font-family: 'IBM Plex Sans', system-ui, sans-serif;
+      color: var(--text);
+      background: var(--bg);
+      overflow-x: hidden;
+    }
+
+    /* ── NAV ── */
+    nav {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+      display: flex; align-items: center; gap: 24px;
+      padding: 16px max(24px, calc((100% - 1120px)/2));
+      background: rgba(12,12,14,0.85);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--line);
+    }
+    .logo {
+      font-family: 'IBM Plex Mono', monospace;
+      font-weight: 600; font-size: 15px;
+      letter-spacing: 0.04em; color: var(--accent);
+      margin-right: auto;
+    }
+    nav a {
+      color: var(--muted); text-decoration: none;
+      font-size: 13px; font-family: 'IBM Plex Mono', monospace;
+      transition: color 0.2s;
+    }
+    nav a:hover { color: var(--text); }
+
+    /* ── HERO ── */
+    .hero {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      align-items: center;
+      padding: 100px max(24px, calc((100% - 1120px)/2)) 48px;
+      position: relative;
+      background:
+        radial-gradient(ellipse at 20% 30%, rgba(192,90,53,0.08), transparent 50%),
+        radial-gradient(ellipse at 80% 60%, rgba(107,155,94,0.06), transparent 40%),
+        linear-gradient(170deg, var(--bg), var(--bg2));
+    }
+
+    .hero-text h1 {
+      font-size: clamp(42px, 7vw, 80px);
+      font-weight: 700; line-height: 0.95;
+      letter-spacing: -0.03em;
+    }
+    .hero-text h1 span { color: var(--accent); }
+
+    .hero-text .lead {
+      color: var(--muted); font-size: 18px;
+      line-height: 1.65; margin: 20px 0 0;
+      max-width: 520px;
+    }
+
+    .cta {
+      display: inline-block;
+      margin-top: 28px;
+      padding: 13px 32px;
+      background: var(--accent);
+      color: #fff;
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 14px; font-weight: 600;
+      border-radius: 6px;
+      text-decoration: none;
+      transition: background 0.2s, transform 0.15s;
+    }
+    .cta:hover { background: #d46a42; transform: translateY(-1px); }
+
+    .hero-stats {
+      display: flex; gap: 28px; margin-top: 32px; flex-wrap: wrap;
+    }
+    .hero-stat { text-align: center; }
+    .hero-stat .num {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 30px; font-weight: 600; color: var(--accent);
+      display: block;
+    }
+    .hero-stat .label {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 11px; color: var(--muted);
+      text-transform: uppercase; letter-spacing: 0.08em;
+    }
+
+    /* ── 3D SIM ── */
+    .sim-wrap {
+      display: flex; align-items: center; justify-content: center;
+      position: relative;
+    }
+    .sim-wrap::before {
+      content: '';
+      position: absolute;
+      width: 340px; height: 340px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(192,90,53,0.10) 0%, transparent 70%);
+      pointer-events: none;
+    }
+    #atomSim {
+      width: 100%; max-width: 420px;
+      aspect-ratio: 1;
+      cursor: grab;
+      touch-action: none;
+    }
+    #atomSim:active { cursor: grabbing; }
+
+    /* ── SECTIONS ── */
+    .shell {
+      width: min(1120px, calc(100% - 48px));
+      margin: 0 auto;
+    }
+
+    .section-head {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 40px;
+      align-items: center;
+      padding: 64px 0 36px;
+    }
+    .section-head-text {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+    .section-head h2 {
+      font-size: 32px; font-weight: 600; letter-spacing: -0.02em;
+    }
+    .section-head p {
+      color: var(--muted); font-size: 16px;
+      margin-top: 10px; max-width: 520px;
+    }
+    .section-head img {
+      width: 100%; border-radius: 10px;
+      border: 1px solid var(--line);
+      opacity: 0.85;
+    }
+
+    /* ── FEATURE GRID ── */
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+      padding-bottom: 48px;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 24px;
+      transition: border-color 0.2s, transform 0.2s;
+    }
+    .card:hover { border-color: var(--accent); transform: translateY(-2px); }
+    a.card-link { text-decoration: none; color: inherit; display: block; }
+    a.card-link:hover .card { border-color: var(--accent); transform: translateY(-2px); }
+    .card .icon { font-size: 24px; margin-bottom: 14px; display: block; }
+    .card .mineral-links { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 6px; }
+    .card .mineral-links a { font-size: 12px; color: var(--accent); text-decoration: none; background: rgba(192,90,53,0.1); padding: 2px 8px; border-radius: 4px; }
+    .card .mineral-links a:hover { background: rgba(192,90,53,0.2); text-decoration: underline; }
+    .card h3 {
+      font-size: 17px; font-weight: 600; margin-bottom: 8px;
+    }
+    .card p {
+      color: var(--muted); font-size: 14px; line-height: 1.6;
+    }
+
+    /* ── FOOTER ── */
+    .footer {
+      padding: 20px max(24px, calc((100% - 1120px)/2));
+      border-top: 1px solid var(--line);
+      color: var(--muted); font-size: 13px;
+      font-family: 'IBM Plex Mono', monospace;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .footer a { color: var(--accent); text-decoration: none; }
+    .footer a:hover { text-decoration: underline; }
+
+
+
+    /* ── SVG BANNER ── */
+    .svg-banner {
+      display: flex; justify-content: center; align-items: flex-end; gap: 32px;
+      padding: 24px max(24px, calc((100% - 1120px)/2));
+      background: var(--bg);
+    }
+    .svg-banner img { width: auto; }
+    .svg-banner .svg-left { height: 250px; }
+    .svg-banner .svg-right { height: 425px; }
+
+    /* ── RESPONSIVE ── */
+    @media (max-width: 860px) {
+      .hero { grid-template-columns: 1fr; min-height: auto; padding-top: 80px; }
+      .sim-wrap { order: -1; margin-bottom: 12px; }
+      .sim-wrap::before { width: 240px; height: 240px; }
+      #atomSim { max-width: 300px; }
+      .grid { grid-template-columns: 1fr; }
+      .section-head { grid-template-columns: 1fr; text-align: center; }
+      .section-head img { max-width: 400px; margin: 0 auto; }
+      .hero-stats { gap: 16px; }
+      .svg-banner { flex-direction: column; align-items: center; gap: 16px; }
+      .svg-banner img { height: auto; max-width: 90%; }
+    }
+  </style>
+</head>
+<body>
+
+  <nav>
+    <a class="logo" href="index.html">AtomicLithosphere</a>
+    <a href="explore.html">Minerals</a>
+    <a href="explore.html#rocks">Rocks</a>
+    <a href="explore.html#chem">Chemistry</a>
+    <a href="explore.html#gallery">Gallery</a>
+  </nav>
+
+  <div class="svg-banner" style="padding-top:80px;">
+    <img class="svg-left" src="/assets/main-page.svg" alt="AtomicLithosphere main" />
+    <img class="svg-right" src="/assets/inner-core.svg" alt="Inner Earth layers" />
+  </div>
+
+  <!-- ── HERO ── -->
+  <section class="hero">
+    <div class="hero-text">
+      <h1>Atomic<br><span>Lithosphere</span></h1>
+      <p class="lead">
+        Explore rocks and minerals from field scale to atomic bonds.
+        Crystal structures, chemistry, and specimen data in one place.
+      </p>
+      <a class="cta" href="explore.html">Explore &rarr;</a>
+      <div class="hero-stats">
+        <div class="hero-stat"><span class="num">35</span><span class="label">Minerals</span></div>
+        <div class="hero-stat"><span class="num">12</span><span class="label">Rocks</span></div>
+        <div class="hero-stat"><span class="num">7</span><span class="label">Tabs</span></div>
+        <div class="hero-stat"><span class="num">28</span><span class="label">Data Tables</span></div>
+      </div>
+    </div>
+    <div class="sim-wrap">
+      <canvas id="atomSim"></canvas>
+    </div>
+  </section>
+
+  <!-- ── FEATURES ── -->
+  <div class="shell">
+    <div class="section-head">
+      <a href="https://www.britannica.com/science/lithosphere" target="_blank" rel="noopener noreferrer">
+        <img src="/assets/brit-ency.png" alt="Lithosphere cross-section" width="500" />
+      </a>
+      <div class="section-head-text">
+        <h2>From Atoms to Outcrops</h2>
+        <p>Crystal lattices, mineral chemistry, rock classification, and field specimens.</p>
+      </div>
+    </div>
+
+    <section class="grid">
+      <a class="card-link" href="/explore.html#specimens">
+      <article class="card">
+        <span class="icon">🔬</span>
+        <h3>Specimen Layer</h3>
+        <p>Catalog physical samples — hardness, streak, luster, density, UV fluorescence, magnetic response, acid reaction.</p>
+      </article>
+      </a>
+      <a class="card-link" href="/explore.html#chem">
+      <article class="card">
+        <span class="icon">⚗️</span>
+        <h3>Chemistry Engine</h3>
+        <p>Parse formulas, compute molar mass, elemental wt%, and oxide wt%. Handles solid solutions and hydration.</p>
+      </article>
+      </a>
+      <a class="card-link" href="/explore.html#gallery">
+      <article class="card">
+        <span class="icon">💎</span>
+        <h3>Crystal Structures</h3>
+        <p>Unit cells, lattice parameters, space groups, coordination polyhedra, and bond distances.</p>
+        <div class="mineral-links">
+          <a href="/explore.html#gallery/MIN-QUARTZ">Quartz</a>
+          <a href="/explore.html#gallery/MIN-OLIVINE">Olivine</a>
+          <a href="/explore.html#gallery/MIN-HALITE">Halite</a>
+          <a href="/explore.html#gallery/MIN-CORUNDUM">Corundum</a>
+          <a href="/explore.html#gallery/MIN-BERYL">Beryl</a>
+          <a href="/explore.html#gallery/MIN-GARNET-ALM">Garnet</a>
+        </div>
+      </article>
+      </a>
+      <a class="card-link" href="/explore.html#rocks">
+      <article class="card">
+        <span class="icon">🪨</span>
+        <h3>Rock Knowledge</h3>
+        <p>Igneous, sedimentary, metamorphic — mineralogy, texture, grain size, and formation process.</p>
+      </article>
+      </a>
+      <a class="card-link" href="/explore.html#minerals">
+      <article class="card">
+        <span class="icon">📍</span>
+        <h3>Localities</h3>
+        <p>Hierarchical locality data — tectonic setting, deposit type, formation environment, precision levels.</p>
+      </article>
+      </a>
+      <a class="card-link" href="/explore.html#minerals">
+      <article class="card">
+        <span class="icon">🔍</span>
+        <h3>Evidence & Claims</h3>
+        <p>Every identification backed by provenance — images, lab results, citations linked to confidence-scored claims.</p>
+      </article>
+      </a>
+    </section>
+  </div>
+
+  <footer class="footer">
+    <span>AtomicLithosphere v0.9 · 35 minerals · 7 crystal systems</span>
+    <a href="https://atomiclithosphere.com">atomiclithosphere.com</a>
+  </footer>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+    /* ── Seeded RNG for deterministic crystal ── */
+    let _s = 42;
+    const srand = () => { _s = (_s * 16807) % 2147483647; return _s / 2147483647; };
+
+    /* ── Element palette (CPK-inspired) ── */
+    const ELEMS = [
+      { name: 'O',  color: 0xe05040, r: 0.19 },
+      { name: 'Si', color: 0xf0c040, r: 0.14 },
+      { name: 'Al', color: 0x9966cc, r: 0.16 },
+      { name: 'Fe', color: 0xe08030, r: 0.16 },
+      { name: 'Mg', color: 0x55bb55, r: 0.15 },
+    ];
+
+    const canvas = document.getElementById('atomSim');
+    const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 100);
+    camera.position.set(4.5, 3.5, 4.5);
+
+    scene.add(new THREE.AmbientLight(0xffffff, 0.7));
+    const dir = new THREE.DirectionalLight(0xffffff, 0.9);
+    dir.position.set(5, 8, 4);
+    scene.add(dir);
+    const rim = new THREE.DirectionalLight(0x6688cc, 0.35);
+    rim.position.set(-4, -2, -3);
+    scene.add(rim);
+
+    /* ── Build spherical crystal fragment ── */
+    const group = new THREE.Group();
+    const atoms = [];
+    const SP = 0.88;
+    const R_CLIP = 2.7;
+
+    // Shared geometries
+    const geos = ELEMS.map(e => new THREE.SphereGeometry(e.r, 20, 14));
+    const mats = ELEMS.map(e => new THREE.MeshPhongMaterial({
+      color: e.color, shininess: 70, specular: 0x222222
+    }));
+
+    for (let i = -3; i <= 3; i++)
+      for (let j = -3; j <= 3; j++)
+        for (let k = -3; k <= 3; k++) {
+          const d = Math.sqrt(i*i + j*j + k*k) * SP;
+          if (d > R_CLIP) continue;
+          const parity = (((i+3) + (j+3) + (k+3)) % 2);
+          let ti;
+          if (parity === 0) {
+            ti = 0; // oxygen at even sites
+          } else {
+            ti = 1 + Math.floor(srand() * 4); // random cation
+          }
+          const jit = 0.05;
+          const x = i * SP + (srand() - 0.5) * jit;
+          const y = j * SP + (srand() - 0.5) * jit;
+          const z = k * SP + (srand() - 0.5) * jit;
+          const mesh = new THREE.Mesh(geos[ti], mats[ti]);
+          mesh.position.set(x, y, z);
+          group.add(mesh);
+          atoms.push({ x, y, z, ti });
+        }
+
+    // Bonds between nearest unlike-type neighbors
+    const bondGeo = new THREE.CylinderGeometry(0.035, 0.035, 1, 5);
+    const bondMat = new THREE.MeshPhongMaterial({
+      color: 0x888888, transparent: true, opacity: 0.35
+    });
+    const up = new THREE.Vector3(0, 1, 0);
+
+    for (let a = 0; a < atoms.length; a++) {
+      for (let b = a + 1; b < atoms.length; b++) {
+        if (atoms[a].ti === atoms[b].ti) continue; // only anion-cation
+        const dx = atoms[b].x - atoms[a].x;
+        const dy = atoms[b].y - atoms[a].y;
+        const dz = atoms[b].z - atoms[a].z;
+        const dist = Math.sqrt(dx*dx + dy*dy + dz*dz);
+        if (dist > SP * 1.12) continue;
+        const bond = new THREE.Mesh(bondGeo, bondMat);
+        bond.position.set(
+          (atoms[a].x + atoms[b].x) / 2,
+          (atoms[a].y + atoms[b].y) / 2,
+          (atoms[a].z + atoms[b].z) / 2
+        );
+        bond.scale.y = dist;
+        const dir = new THREE.Vector3(dx, dy, dz).normalize();
+        bond.quaternion.setFromUnitVectors(up, dir);
+        group.add(bond);
+      }
+    }
+
+    scene.add(group);
+
+    /* ── Controls ── */
+    const controls = new OrbitControls(camera, canvas);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.06;
+    controls.enableZoom = false;
+    controls.enablePan = false;
+    controls.autoRotate = true;
+    controls.autoRotateSpeed = 1.2;
+
+    /* ── Resize ── */
+    function resize() {
+      const w = canvas.clientWidth;
+      const h = canvas.clientHeight;
+      if (canvas.width !== w || canvas.height !== h) {
+        renderer.setSize(w, h, false);
+        camera.aspect = w / h;
+        camera.updateProjectionMatrix();
+      }
+    }
+
+    /* ── Animate ── */
+    function tick() {
+      requestAnimationFrame(tick);
+      resize();
+      controls.update();
+      renderer.render(scene, camera);
+    }
+    tick();
+  </script>
+</body>
+</html>

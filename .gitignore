@@ -1,0 +1,5 @@
+
+# secrets (added by DEV_SWEEP_2026-06 FIX)
+.env
+.env.*
+!.env.example

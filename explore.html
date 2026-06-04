@@ -1,0 +1,3526 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Explore — AtomicLithosphere</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@300;400;500;600;700&display=swap');
+
+    :root {
+      --bg: #0c0c0e;
+      --bg2: #161618;
+      --surface: rgba(24, 24, 28, 0.88);
+      --surface2: rgba(30, 30, 36, 0.92);
+      --text: #f0ebe3;
+      --muted: #a8a097;
+      --accent: #c05a35;
+      --accent-glow: rgba(192, 90, 53, 0.30);
+      --green: #6b9b5e;
+      --copper: #b87d56;
+      --blue: #5a8fb8;
+      --line: rgba(168, 160, 151, 0.15);
+      --line2: rgba(168, 160, 151, 0.08);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      min-height: 100vh;
+      font-family: 'IBM Plex Sans', system-ui, sans-serif;
+      color: var(--text);
+      background: var(--bg);
+      overflow-x: hidden;
+    }
+
+    /* ── NAV ── */
+    nav {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+      display: flex; align-items: center; gap: 20px;
+      padding: 14px max(24px, calc((100% - 1200px)/2));
+      background: rgba(12,12,14,0.92);
+      backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--line);
+    }
+    .logo {
+      font-family: 'IBM Plex Mono', monospace;
+      font-weight: 600; font-size: 15px;
+      letter-spacing: 0.04em; color: var(--accent);
+      text-decoration: none; margin-right: auto;
+    }
+    .nav-tabs { display: flex; gap: 4px; }
+    .nav-tab {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 12px; padding: 6px 14px;
+      border-radius: 6px; cursor: pointer;
+      color: var(--muted); background: transparent;
+      border: 1px solid transparent;
+      transition: all 0.2s;
+      text-transform: uppercase; letter-spacing: 0.06em;
+    }
+    .nav-tab:hover { color: var(--text); background: var(--surface); }
+    .nav-tab.active {
+      color: var(--accent); border-color: var(--accent);
+      background: rgba(192, 90, 53, 0.08);
+    }
+
+    /* ── SEARCH ── */
+    .search-wrap {
+      padding: 72px max(24px, calc((100% - 1200px)/2)) 0;
+    }
+    .search-bar {
+      display: flex; align-items: center; gap: 12px;
+      background: var(--surface); border: 1px solid var(--line);
+      border-radius: 10px; padding: 10px 16px;
+      max-width: 520px;
+    }
+    .search-bar svg { flex-shrink: 0; opacity: 0.5; }
+    .search-bar input {
+      flex: 1; background: none; border: none; outline: none;
+      color: var(--text); font-size: 15px;
+      font-family: 'IBM Plex Sans', sans-serif;
+    }
+    .search-bar input::placeholder { color: var(--muted); opacity: 0.6; }
+    .search-count {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 11px; color: var(--muted);
+      margin-top: 10px; padding-left: 4px;
+    }
+
+    /* ── SHELL ── */
+    .shell {
+      width: min(1200px, calc(100% - 48px));
+      margin: 0 auto;
+      padding: 20px 0 60px;
+    }
+
+    /* ── TAB PANELS ── */
+    .panel { display: none; }
+    .panel.active { display: block; }
+
+    /* ── FILTERS ── */
+    .filters {
+      display: flex; gap: 8px; flex-wrap: wrap;
+      margin-bottom: 20px;
+    }
+    .filter-btn {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 11px; padding: 4px 12px;
+      border-radius: 4px; cursor: pointer;
+      background: var(--surface); color: var(--muted);
+      border: 1px solid var(--line);
+      transition: all 0.2s;
+      text-transform: uppercase; letter-spacing: 0.04em;
+    }
+    .filter-btn:hover { color: var(--text); border-color: var(--muted); }
+    .filter-btn.active { color: var(--accent); border-color: var(--accent); background: rgba(192,90,53,0.08); }
+
+    /* ── MINERAL GRID ── */
+    .mineral-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+      gap: 14px;
+    }
+
+    .mineral-card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 20px;
+      cursor: pointer;
+      transition: border-color 0.2s, transform 0.15s;
+    }
+    .mineral-card:hover { border-color: var(--accent); transform: translateY(-1px); }
+    .mineral-card.expanded { border-color: var(--accent); }
+
+    .mc-header { display: flex; align-items: baseline; gap: 10px; margin-bottom: 8px; }
+    .mc-name { font-size: 18px; font-weight: 600; }
+    .mc-formula {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 13px; color: var(--accent);
+    }
+
+    .mc-meta {
+      display: flex; gap: 16px; flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+    .mc-meta-item {
+      font-size: 12px; color: var(--muted);
+    }
+    .mc-meta-item strong {
+      color: var(--text); font-weight: 500;
+    }
+
+    .mc-colors {
+      display: flex; gap: 5px; margin-bottom: 10px;
+    }
+    .mc-color-chip {
+      width: 16px; height: 16px; border-radius: 3px;
+      border: 1px solid rgba(255,255,255,0.12);
+    }
+
+    .mc-tags {
+      display: flex; gap: 6px; flex-wrap: wrap;
+    }
+    .mc-tag {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 10px; padding: 2px 8px;
+      border-radius: 3px;
+      border: 1px solid var(--line);
+      color: var(--muted);
+    }
+
+    /* ── MINERAL DETAIL (expanded) ── */
+    .mc-detail {
+      display: none;
+      margin-top: 16px;
+      padding-top: 16px;
+      border-top: 1px solid var(--line);
+    }
+    .mineral-card.expanded .mc-detail { display: block; }
+
+    .detail-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px 20px;
+      margin-bottom: 16px;
+    }
+    .detail-row {
+      display: flex; justify-content: space-between;
+      font-size: 13px; padding: 4px 0;
+      border-bottom: 1px solid var(--line2);
+    }
+    .detail-label { color: var(--muted); }
+    .detail-value { font-weight: 500; text-align: right; }
+
+    /* ── COMPOSITION BARS ── */
+    .comp-section h4 {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 12px; color: var(--muted);
+      text-transform: uppercase; letter-spacing: 0.06em;
+      margin-bottom: 10px;
+    }
+    .comp-bar-wrap {
+      display: flex; align-items: center; gap: 10px;
+      margin-bottom: 6px;
+    }
+    .comp-bar-label {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 12px; color: var(--muted);
+      width: 60px; text-align: right; flex-shrink: 0;
+    }
+    .comp-bar-track {
+      flex: 1; height: 14px; border-radius: 3px;
+      background: var(--line2); overflow: hidden;
+    }
+    .comp-bar-fill {
+      height: 100%; border-radius: 3px;
+      transition: width 0.4s ease;
+    }
+    .comp-bar-pct {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 11px; color: var(--muted);
+      width: 50px; flex-shrink: 0;
+    }
+
+    /* ── ROCK GRID ── */
+    .rock-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+      gap: 14px;
+    }
+
+    .rock-card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 20px;
+      cursor: pointer;
+      transition: border-color 0.2s, transform 0.15s;
+    }
+    .rock-card:hover { border-color: var(--green); transform: translateY(-1px); }
+    .rock-card.expanded { border-color: var(--green); }
+
+    .rc-header { display: flex; align-items: baseline; gap: 10px; margin-bottom: 8px; }
+    .rc-name { font-size: 18px; font-weight: 600; }
+    .rc-cat {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 11px; padding: 2px 8px; border-radius: 3px;
+      text-transform: uppercase; letter-spacing: 0.04em;
+    }
+    .rc-cat.igneous { background: rgba(192,90,53,0.15); color: var(--accent); }
+    .rc-cat.sedimentary { background: rgba(184,125,86,0.15); color: var(--copper); }
+    .rc-cat.metamorphic { background: rgba(90,143,184,0.15); color: var(--blue); }
+
+    .rc-sub { font-size: 13px; color: var(--muted); margin-bottom: 10px; }
+    .rc-minerals {
+      display: flex; gap: 6px; flex-wrap: wrap;
+    }
+    .rc-mineral-tag {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 11px; padding: 3px 8px;
+      border-radius: 3px;
+      background: rgba(107,155,94,0.1);
+      color: var(--green);
+      border: 1px solid rgba(107,155,94,0.2);
+    }
+
+    .rc-detail {
+      display: none;
+      margin-top: 16px;
+      padding-top: 16px;
+      border-top: 1px solid var(--line);
+    }
+    .rock-card.expanded .rc-detail { display: block; }
+
+    /* ── CHEMISTRY LAB ── */
+    .chem-lab {
+      max-width: 700px;
+    }
+    .chem-lab h2 {
+      font-size: 24px; font-weight: 600; margin-bottom: 6px;
+    }
+    .chem-lab .subtitle {
+      color: var(--muted); font-size: 14px; margin-bottom: 24px;
+    }
+    .chem-input-row {
+      display: flex; gap: 10px; margin-bottom: 20px;
+    }
+    .chem-input {
+      flex: 1; padding: 12px 16px;
+      background: var(--surface); border: 1px solid var(--line);
+      border-radius: 8px; color: var(--text);
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 16px; outline: none;
+      transition: border-color 0.2s;
+    }
+    .chem-input:focus { border-color: var(--accent); }
+    .chem-btn {
+      padding: 12px 24px;
+      background: var(--accent); color: var(--text);
+      border: none; border-radius: 8px;
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 13px; font-weight: 600;
+      cursor: pointer; text-transform: uppercase;
+      letter-spacing: 0.06em;
+      transition: opacity 0.2s;
+    }
+    .chem-btn:hover { opacity: 0.85; }
+    .chem-presets {
+      display: flex; gap: 6px; flex-wrap: wrap;
+      margin-bottom: 24px;
+    }
+    .chem-preset {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 11px; padding: 4px 10px;
+      border-radius: 4px; cursor: pointer;
+      background: var(--surface); color: var(--muted);
+      border: 1px solid var(--line);
+      transition: all 0.2s;
+    }
+    .chem-preset:hover { color: var(--text); border-color: var(--muted); }
+
+    .chem-result {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 24px;
+      display: none;
+    }
+    .chem-result.visible { display: block; }
+    .chem-result h3 {
+      font-size: 16px; font-weight: 600; margin-bottom: 4px;
+    }
+    .chem-result .formula-display {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 20px; color: var(--accent);
+      margin-bottom: 16px;
+    }
+    .chem-result .mm {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 14px; color: var(--muted);
+      margin-bottom: 16px;
+    }
+    .chem-cols {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 24px;
+    }
+    @media (max-width: 600px) { .chem-cols { grid-template-columns: 1fr; } }
+
+    /* ── SPECIMEN CARDS ── */
+    .spec-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
+      gap: 14px;
+    }
+    .spec-card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 20px;
+      cursor: pointer;
+      transition: border-color 0.2s, transform 0.15s;
+      position: relative;
+    }
+    .spec-card:hover { border-color: var(--copper); transform: translateY(-1px); }
+    .spec-card.expanded { border-color: var(--copper); }
+
+    .sc-header { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 8px; }
+    .sc-name { font-size: 17px; font-weight: 600; flex: 1; line-height: 1.3; }
+    .sc-confidence {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 10px; padding: 2px 8px; border-radius: 10px;
+      white-space: nowrap; flex-shrink: 0; margin-top: 3px;
+    }
+    .sc-confidence.high { background: rgba(107,155,94,0.15); color: var(--green); border: 1px solid rgba(107,155,94,0.3); }
+    .sc-confidence.med  { background: rgba(196,168,49,0.15); color: #c4a831; border: 1px solid rgba(196,168,49,0.3); }
+    .sc-confidence.low  { background: rgba(192,90,53,0.12); color: var(--accent); border: 1px solid rgba(192,90,53,0.25); }
+
+    .sc-mineral {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 12px; color: var(--copper);
+      margin-bottom: 8px;
+    }
+    .sc-props {
+      display: flex; gap: 16px; flex-wrap: wrap;
+      margin-bottom: 8px;
+    }
+    .sc-prop { font-size: 12px; color: var(--muted); }
+    .sc-prop strong { color: var(--text); font-weight: 500; }
+    .sc-notes {
+      font-size: 13px; color: var(--muted);
+      font-style: italic; margin-top: 6px;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+
+    .sc-detail {
+      display: none;
+      margin-top: 16px;
+      padding-top: 16px;
+      border-top: 1px solid var(--line);
+    }
+    .spec-card.expanded .sc-detail { display: block; }
+    .sc-detail .detail-grid { grid-template-columns: 1fr 1fr; }
+
+    .sc-badge {
+      display: inline-block;
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 10px; padding: 2px 8px; border-radius: 3px;
+      margin-top: 4px; margin-right: 4px;
+    }
+    .sc-badge.uv { background: rgba(90,143,184,0.12); color: var(--blue); border: 1px solid rgba(90,143,184,0.25); }
+    .sc-badge.mag { background: rgba(192,90,53,0.1); color: var(--accent); border: 1px solid rgba(192,90,53,0.2); }
+    .sc-badge.acid { background: rgba(107,155,94,0.1); color: var(--green); border: 1px solid rgba(107,155,94,0.2); }
+
+    .spec-toolbar {
+      display: flex; align-items: center; gap: 10px; margin-bottom: 18px; flex-wrap: wrap;
+    }
+    .spec-toolbar .filters { margin-bottom: 0; flex: 1; }
+    .btn-add {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 12px; padding: 7px 16px;
+      background: var(--accent); color: var(--text);
+      border: none; border-radius: 6px; cursor: pointer;
+      text-transform: uppercase; letter-spacing: 0.06em;
+      white-space: nowrap; transition: opacity 0.2s;
+    }
+    .btn-add:hover { opacity: 0.85; }
+    .btn-del {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 11px; padding: 5px 10px;
+      background: rgba(192,90,53,0.1); color: var(--accent);
+      border: 1px solid rgba(192,90,53,0.3); border-radius: 5px;
+      cursor: pointer; margin-top: 14px;
+      transition: background 0.2s;
+    }
+    .btn-del:hover { background: rgba(192,90,53,0.2); }
+
+    .api-status {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 11px; padding: 4px 12px; border-radius: 4px;
+      white-space: nowrap;
+    }
+    .api-status.online  { background: rgba(107,155,94,0.12); color: var(--green); border: 1px solid rgba(107,155,94,0.25); }
+    .api-status.offline { background: rgba(192,90,53,0.1); color: var(--accent); border: 1px solid rgba(192,90,53,0.2); }
+    .api-status.loading { background: rgba(168,160,151,0.1); color: var(--muted); border: 1px solid var(--line); }
+
+    .spec-empty {
+      text-align: center; padding: 60px 20px;
+      color: var(--muted); font-size: 14px;
+    }
+
+    /* ── MODAL ── */
+    .modal-backdrop {
+      display: none;
+      position: fixed; inset: 0; z-index: 200;
+      background: rgba(0,0,0,0.72);
+      backdrop-filter: blur(6px);
+      align-items: center; justify-content: center;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-box {
+      background: var(--bg2);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 28px 28px 24px;
+      width: min(600px, calc(100vw - 40px));
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+    .modal-box h3 {
+      font-size: 18px; font-weight: 600; margin-bottom: 20px;
+    }
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+    .form-group {
+      display: flex; flex-direction: column; gap: 5px;
+    }
+    .form-group.full { grid-column: span 2; }
+    .form-group label {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 11px; color: var(--muted);
+      text-transform: uppercase; letter-spacing: 0.05em;
+    }
+    .form-group input, .form-group select, .form-group textarea {
+      background: var(--surface); border: 1px solid var(--line);
+      border-radius: 6px; color: var(--text); padding: 8px 12px;
+      font-family: 'IBM Plex Sans', sans-serif; font-size: 14px;
+      outline: none; transition: border-color 0.2s;
+    }
+    .form-group select { appearance: none; }
+    .form-group textarea { resize: vertical; min-height: 70px; }
+    .form-group input:focus, .form-group select:focus, .form-group textarea:focus {
+      border-color: var(--copper);
+    }
+    .modal-actions {
+      display: flex; justify-content: flex-end; gap: 10px;
+      margin-top: 20px; padding-top: 16px;
+      border-top: 1px solid var(--line);
+    }
+    .btn-cancel {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 12px; padding: 8px 18px;
+      background: transparent; color: var(--muted);
+      border: 1px solid var(--line); border-radius: 6px;
+      cursor: pointer; transition: all 0.2s;
+    }
+    .btn-cancel:hover { color: var(--text); border-color: var(--muted); }
+    .btn-submit {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 12px; padding: 8px 20px;
+      background: var(--copper); color: var(--text);
+      border: none; border-radius: 6px; cursor: pointer;
+      text-transform: uppercase; letter-spacing: 0.05em;
+      transition: opacity 0.2s;
+    }
+    .btn-submit:hover { opacity: 0.85; }
+
+    /* ── FOOTER ── */
+    .footer {
+      padding: 20px max(24px, calc((100% - 1200px)/2));
+      border-top: 1px solid var(--line);
+      color: var(--muted); font-size: 13px;
+      font-family: 'IBM Plex Mono', monospace;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .footer a { color: var(--accent); text-decoration: none; }
+    .footer a:hover { text-decoration: underline; }
+
+    /* ── 3D GALLERY ── */
+    .gallery-layout {
+      display: grid;
+      grid-template-columns: 260px 1fr;
+      gap: 16px;
+      min-height: 600px;
+    }
+    .gallery-picker {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      overflow-y: auto;
+      max-height: 680px;
+      padding-right: 4px;
+    }
+    .gallery-picker::-webkit-scrollbar { width: 4px; }
+    .gallery-picker::-webkit-scrollbar-track { background: transparent; }
+    .gallery-picker::-webkit-scrollbar-thumb { background: var(--line); border-radius: 2px; }
+
+    .gallery-tile {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 10px 14px;
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .gallery-tile:hover { border-color: var(--accent); background: rgba(192,90,53,0.06); }
+    .gallery-tile.active { border-color: var(--accent); background: rgba(192,90,53,0.1); }
+
+    .gt-name {
+      font-size: 14px; font-weight: 600;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .gt-formula {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 11px; color: var(--accent);
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .gt-badge {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 10px; padding: 1px 6px; border-radius: 3px;
+      text-transform: uppercase; letter-spacing: 0.04em;
+      align-self: flex-start; margin-top: 2px;
+    }
+    .gt-badge.cubic      { background: rgba(90,143,184,0.15); color: var(--blue); border: 1px solid rgba(90,143,184,0.25); }
+    .gt-badge.trigonal   { background: rgba(107,155,94,0.15); color: var(--green); border: 1px solid rgba(107,155,94,0.25); }
+    .gt-badge.hexagonal  { background: rgba(107,155,94,0.12); color: #7bbf6a; border: 1px solid rgba(107,155,94,0.2); }
+    .gt-badge.monoclinic { background: rgba(184,125,86,0.15); color: var(--copper); border: 1px solid rgba(184,125,86,0.25); }
+    .gt-badge.orthorhombic { background: rgba(196,168,49,0.12); color: #c4a831; border: 1px solid rgba(196,168,49,0.22); }
+    .gt-badge.triclinic  { background: rgba(192,90,53,0.12); color: var(--accent); border: 1px solid rgba(192,90,53,0.22); }
+    .gt-badge.tetragonal { background: rgba(160,64,176,0.12); color: #c060e8; border: 1px solid rgba(160,64,176,0.22); }
+
+    .gallery-viewport {
+      position: relative;
+      background: var(--bg);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      overflow: hidden;
+      min-height: 520px;
+    }
+    #gallery3d {
+      width: 100%; height: 100%;
+      display: block;
+    }
+    .gallery-overlay {
+      position: absolute; top: 0; left: 0; right: 0;
+      padding: 18px 20px 0;
+      pointer-events: none;
+    }
+    .gallery-mineral-name {
+      font-size: 22px; font-weight: 700;
+      line-height: 1.2;
+    }
+    .gallery-mineral-meta {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 12px; color: var(--muted);
+      margin-top: 4px;
+    }
+    .gallery-legend {
+      position: absolute; bottom: 16px; left: 18px;
+      display: flex; flex-direction: column; gap: 4px;
+      pointer-events: none;
+    }
+    .legend-item {
+      display: flex; align-items: center; gap: 7px;
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 11px; color: var(--muted);
+    }
+    .legend-dot {
+      width: 11px; height: 11px; border-radius: 50%;
+      flex-shrink: 0;
+    }
+    .gallery-hint {
+      position: absolute; bottom: 14px; right: 16px;
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 11px; color: var(--muted);
+      pointer-events: none;
+      opacity: 0.7;
+    }
+    .gallery-placeholder {
+      display: flex; align-items: center; justify-content: center;
+      height: 100%; color: var(--muted);
+      font-size: 14px;
+    }
+
+    /* ── GALLERY TOOLBAR ── */
+    .gallery-toolbar {
+      display: flex; align-items: center; gap: 8px;
+      padding: 8px 12px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      flex-wrap: wrap;
+    }
+    .gallery-toolbar label {
+      font-size: 12px; color: var(--muted); cursor: pointer;
+      display: flex; align-items: center; gap: 5px;
+    }
+    .gallery-toolbar input[type=checkbox] { accent-color: var(--accent); }
+    .gtb-sep { width: 1px; height: 18px; background: var(--border); margin: 0 4px; }
+    .gtb-btn {
+      padding: 3px 10px; border-radius: 4px; border: 1px solid var(--border);
+      background: transparent; color: var(--muted); font-size: 11px;
+      cursor: pointer; transition: all .15s;
+    }
+    .gtb-btn:hover, .gtb-btn.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+
+    /* ── ATOM POPUP ── */
+    #atomPopup {
+      position: absolute;
+      background: rgba(15,15,20,0.92);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 14px;
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 12px;
+      color: var(--fg);
+      pointer-events: none;
+      display: none;
+      z-index: 20;
+      min-width: 160px;
+      backdrop-filter: blur(6px);
+    }
+    #atomPopup .ap-sym {
+      font-size: 18px; font-weight: 700; margin-bottom: 4px;
+    }
+    #atomPopup .ap-row { margin: 2px 0; color: var(--muted); }
+    #atomPopup .ap-row span { color: var(--fg); }
+
+    /* ── STRUCTURE META PANEL ── */
+    #structMeta {
+      padding: 10px 14px;
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 11px;
+      color: var(--muted);
+      display: flex; flex-wrap: wrap; gap: 12px;
+      min-height: 36px;
+    }
+    #structMeta .sm-item { display: flex; flex-direction: column; gap: 2px; }
+    #structMeta .sm-label { font-size: 10px; text-transform: uppercase; letter-spacing: 0.06em; opacity: 0.6; }
+    #structMeta .sm-value { color: var(--fg); font-size: 12px; }
+
+    /* ── ADVANCED FILTERS ── */
+    .adv-filters {
+      display: flex; flex-wrap: wrap; gap: 8px;
+      padding: 8px 0 4px;
+      align-items: center;
+    }
+    .adv-filters label { font-size: 12px; color: var(--muted); display: flex; align-items: center; gap: 6px; }
+    .adv-filters input[type=range] { accent-color: var(--accent); width: 80px; }
+    .adv-filters select {
+      background: var(--surface); border: 1px solid var(--border);
+      color: var(--fg); border-radius: 4px; font-size: 12px;
+      padding: 3px 7px; cursor: pointer;
+    }
+    .elem-pill {
+      display: inline-flex; align-items: center;
+      padding: 2px 8px; border-radius: 10px;
+      border: 1px solid var(--border);
+      background: transparent; color: var(--muted);
+      font-size: 11px; cursor: pointer;
+      font-family: 'IBM Plex Mono', monospace;
+      transition: all .15s;
+    }
+    .elem-pill.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+    #advFilterWrap { width: 100%; }
+
+    /* ── COMPARE DRAWER ── */
+    #compareDrawer {
+      display: none;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+    #compareDrawer.open { display: block; }
+    #compareDrawer h3 { font-size: 14px; margin: 0 0 12px; }
+    .cmp-grid {
+      display: grid;
+      grid-template-columns: 180px repeat(auto-fill, minmax(160px, 1fr));
+      gap: 1px;
+      font-size: 12px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      overflow: hidden;
+    }
+    .cmp-cell {
+      padding: 6px 10px;
+      background: var(--bg);
+      font-family: 'IBM Plex Mono', monospace;
+    }
+    .cmp-cell.header { background: var(--surface); font-weight: 600; color: var(--muted); }
+    .cmp-cell.label { color: var(--muted); }
+    .cmp-close {
+      float: right; background: none; border: none;
+      color: var(--muted); cursor: pointer; font-size: 16px; line-height: 1;
+    }
+    .cmp-toggle {
+      display: inline-flex; align-items: center; gap: 5px;
+      background: none; border: 1px solid var(--border);
+      border-radius: 4px; padding: 4px 10px;
+      font-size: 12px; color: var(--muted); cursor: pointer;
+      margin-bottom: 8px;
+    }
+    .cmp-toggle:hover { border-color: var(--accent); color: var(--accent); }
+    .compare-chip {
+      display: inline-flex; align-items: center; gap: 5px;
+      background: rgba(100,100,200,0.15); border: 1px solid var(--border);
+      border-radius: 4px; padding: 2px 8px;
+      font-size: 11px; cursor: pointer;
+    }
+    .compare-chip.selected { border-color: var(--accent); background: rgba(var(--accent-rgb,100,100,200),0.25); }
+
+    /* ── CERAMICS BRIDGE CHIP ── */
+    .ceramics-link {
+      display: inline-flex; align-items: center; gap: 5px;
+      font-size: 11px;
+      padding: 2px 8px; border-radius: 4px;
+      background: rgba(164,133,90,0.18);
+      border: 1px solid rgba(164,133,90,0.4);
+      color: #a48558;
+      text-decoration: none;
+      font-family: 'IBM Plex Mono', monospace;
+      transition: background .15s;
+    }
+    .ceramics-link:hover { background: rgba(164,133,90,0.32); }
+
+    /* ── P-T DIAGRAM ── */
+    #panel-pt { padding: 20px; }
+    #panel-pt h2 { font-size: 18px; margin: 0 0 6px; }
+    #panel-pt .subtitle { color: var(--muted); font-size: 13px; margin: 0 0 16px; }
+    #ptCanvas { width: 100%; max-width: 740px; border-radius: 8px; display: block; }
+    .pt-legend {
+      display: flex; flex-wrap: wrap; gap: 8px;
+      margin-top: 12px; font-size: 12px;
+    }
+    .pt-legend-item {
+      display: flex; align-items: center; gap: 5px;
+      font-family: 'IBM Plex Mono', monospace;
+    }
+    .pt-swatch { width: 14px; height: 14px; border-radius: 3px; border: 1px solid rgba(255,255,255,0.15); }
+    #ptMineralList {
+      display: flex; flex-wrap: wrap; gap: 6px;
+      margin-top: 14px;
+    }
+    .pt-min-tag {
+      padding: 3px 10px; border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      font-size: 11px; cursor: pointer;
+      font-family: 'IBM Plex Mono', monospace;
+      transition: all .15s;
+    }
+    .pt-min-tag.active { border-color: var(--accent); color: var(--accent); background: rgba(96,130,200,0.15); }
+    #ptInfo {
+      margin-top: 14px; padding: 10px 14px;
+      background: var(--surface); border-radius: 6px;
+      font-size: 13px; color: var(--muted);
+      border: 1px solid var(--border);
+      min-height: 38px;
+    }
+
+    /* ── PARAGENESIS ── */
+    #panel-para { padding: 20px; }
+    #panel-para h2 { font-size: 18px; margin: 0 0 6px; }
+    #panel-para .subtitle { color: var(--muted); font-size: 13px; margin: 0 0 16px; }
+    #paraCanvas { width: 100%; max-width: 860px; border: 1px solid var(--border); border-radius: 8px; display: block; }
+    .para-filters {
+      display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px;
+    }
+    .para-env-btn {
+      padding: 3px 12px; border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      font-size: 12px; cursor: pointer;
+      font-family: 'IBM Plex Mono', monospace;
+      transition: all .15s;
+    }
+    .para-env-btn.active { border-color: var(--accent); color: var(--accent); background: rgba(96,130,200,0.15); }
+    #paraInfo {
+      margin-top: 10px; font-size: 12px; color: var(--muted);
+      font-family: 'IBM Plex Mono', monospace;
+    }
+
+    /* ── RESPONSIVE ── */
+    @media (max-width: 900px) {
+      .gallery-layout { grid-template-columns: 1fr; }
+      .gallery-picker { flex-direction: row; flex-wrap: wrap; max-height: none; overflow-y: visible; }
+      .gallery-tile { flex-direction: row; align-items: center; gap: 10px; flex: 0 0 auto; }
+      .gallery-viewport { min-height: 380px; }
+    }
+
+    /* ── RESPONSIVE ── */
+    @media (max-width: 700px) {
+      .mineral-grid, .rock-grid { grid-template-columns: 1fr; }
+      .detail-grid { grid-template-columns: 1fr; }
+      .nav-tabs { overflow-x: auto; }
+    }
+  </style>
+</head>
+<body>
+
+  <nav>
+    <a class="logo" href="index.html">AtomicLithosphere</a>
+    <div class="nav-tabs">
+      <button class="nav-tab active" data-tab="minerals">Minerals</button>
+      <button class="nav-tab" data-tab="rocks">Rocks</button>
+      <button class="nav-tab" data-tab="specimens">Specimens</button>
+      <button class="nav-tab" data-tab="gallery">3D Gallery</button>
+      <button class="nav-tab" data-tab="chem">Chemistry Lab</button>
+      <button class="nav-tab" data-tab="pt">P-T Diagram</button>
+      <button class="nav-tab" data-tab="para">Paragenesis</button>
+    </div>
+  </nav>
+
+  <div class="search-wrap">
+    <div class="search-bar">
+      <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><circle cx="7" cy="7" r="5.5" stroke="currentColor" stroke-width="1.5"/><line x1="11" y1="11" x2="14.5" y2="14.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+      <input type="text" id="search" placeholder="Search minerals, rocks, formulas..." autocomplete="off" />
+    </div>
+    <div class="search-count" id="searchCount"></div>
+  </div>
+
+  <div class="shell">
+
+    <!-- ═══ MINERALS ═══ -->
+    <div class="panel active" id="panel-minerals">
+      <div class="filters" id="mineralFilters"></div>
+      <div id="advFilterWrap">
+        <div class="adv-filters" id="advFilters">
+          <label>Hardness ≥ <span id="hardnessVal">1</span>
+            <input type="range" id="hardnessMin" min="1" max="10" step="0.5" value="1">
+          </label>
+          <label>Density ≤ <span id="densityVal">12</span>
+            <input type="range" id="densityMax" min="1" max="12" step="0.1" value="12">
+          </label>
+          <label>Luster:
+            <select id="lusterFilter">
+              <option value="">any</option>
+              <option>vitreous</option><option>metallic</option><option>adamantine</option>
+              <option>resinous</option><option>waxy</option><option>pearly</option>
+              <option>silky</option><option>earthy</option><option>submetallic</option>
+            </select>
+          </label>
+          <div id="elemPills"></div>
+        </div>
+      </div>
+      <button class="cmp-toggle" id="cmpToggle">⊞ Compare mode</button>
+      <div id="compareDrawer"></div>
+      <div class="mineral-grid" id="mineralGrid"></div>
+    </div>
+
+    <!-- ═══ ROCKS ═══ -->
+    <div class="panel" id="panel-rocks">
+      <div class="filters" id="rockFilters"></div>
+      <div class="rock-grid" id="rockGrid"></div>
+    </div>
+
+    <!-- ═══ SPECIMENS ═══ -->
+    <div class="panel" id="panel-specimens">
+      <div class="spec-toolbar">
+        <div class="filters" id="specimenFilters"></div>
+        <span class="api-status loading" id="apiStatus">connecting…</span>
+        <button class="btn-add" id="btnAddSpecimen">+ Add Specimen</button>
+      </div>
+      <div class="spec-grid" id="specimenGrid"></div>
+    </div>
+
+    <!-- ═══ 3D GALLERY ═══ -->
+    <div class="panel" id="panel-gallery">
+      <div class="gallery-layout">
+        <div class="gallery-picker" id="galleryPicker"></div>
+        <div style="display:flex;flex-direction:column;flex:1;min-width:0;">
+          <!-- Toolbar -->
+          <div class="gallery-toolbar">
+            <label><input type="checkbox" id="gtbBonds"> Bonds</label>
+            <label><input type="checkbox" id="gtbPoly"> Polyhedra</label>
+            <div class="gtb-sep"></div>
+            <label><input type="checkbox" id="gtbSupercell"> 2×2×2 Supercell</label>
+            <div class="gtb-sep"></div>
+            <button class="gtb-btn" id="gtbScreenshot" title="Save PNG">📷 Screenshot</button>
+            <button class="gtb-btn" id="gtbReset" title="Reset camera">⟳ Reset</button>
+          </div>
+          <!-- Viewport -->
+          <div class="gallery-viewport" id="galleryViewport" style="position:relative;flex:1;">
+            <canvas id="gallery3d"></canvas>
+            <div class="gallery-overlay" id="galleryOverlay">
+              <div class="gallery-mineral-name" id="galleryName">Select a mineral</div>
+              <div class="gallery-mineral-meta" id="galleryMeta"></div>
+            </div>
+            <div class="gallery-legend" id="galleryLegend"></div>
+            <div class="gallery-hint">drag · scroll to zoom · click atom for info</div>
+            <!-- Atom popup -->
+            <div id="atomPopup">
+              <div class="ap-sym" id="apSym"></div>
+              <div class="ap-row">Name: <span id="apName"></span></div>
+              <div class="ap-row">Z: <span id="apZ"></span></div>
+              <div class="ap-row">Oxidation: <span id="apOx"></span></div>
+              <div class="ap-row">CN: <span id="apCN"></span></div>
+              <div class="ap-row">Ionic r: <span id="apR"></span> Å</div>
+              <div class="ap-row">Electronegativity: <span id="apEN"></span></div>
+            </div>
+          </div>
+          <!-- Structure meta -->
+          <div id="structMeta"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══ CHEMISTRY LAB ═══ -->
+    <div class="panel" id="panel-chem">
+      <div class="chem-lab">
+        <h2>Chemistry Lab</h2>
+        <p class="subtitle">Parse any chemical formula — elements, molar mass, weight percentages</p>
+        <div class="chem-input-row">
+          <input class="chem-input" id="chemInput" type="text" placeholder="SiO₂, CaCO3, KAlSi3O8..." />
+          <button class="chem-btn" id="chemParse">Parse</button>
+        </div>
+        <div class="chem-presets" id="chemPresets"></div>
+        <div class="chem-result" id="chemResult">
+          <div class="formula-display" id="chemFormula"></div>
+          <div class="mm" id="chemMass"></div>
+          <div class="chem-cols">
+            <div>
+              <div class="comp-section">
+                <h4>Element wt%</h4>
+                <div id="chemElements"></div>
+              </div>
+            </div>
+            <div>
+              <div class="comp-section">
+                <h4>Oxide wt%</h4>
+                <div id="chemOxides"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══ P-T STABILITY DIAGRAM ═══ -->
+    <div class="panel" id="panel-pt">
+      <h2>P-T Stability Diagram</h2>
+      <p class="subtitle">Pressure–temperature metamorphic facies field. Click mineral tags to show stability fields.</p>
+      <div class="para-filters" id="ptEnvFilter">
+        <button class="para-env-btn active" data-env="all">All</button>
+      </div>
+      <canvas id="ptCanvas" height="480"></canvas>
+      <div class="pt-legend" id="ptLegend"></div>
+      <div id="ptMineralList"></div>
+      <div id="ptInfo">Select a mineral tag to highlight its P-T stability range.</div>
+    </div>
+
+    <!-- ═══ PARAGENESIS ═══ -->
+    <div class="panel" id="panel-para">
+      <h2>Paragenesis Graph</h2>
+      <p class="subtitle">Mineral co-occurrence network — edge weight = frequency of co-occurrence. Filter by environment.</p>
+      <div class="para-filters" id="paraEnvFilter">
+        <button class="para-env-btn active" data-env="all">All</button>
+        <button class="para-env-btn" data-env="igneous">Igneous</button>
+        <button class="para-env-btn" data-env="metamorphic">Metamorphic</button>
+        <button class="para-env-btn" data-env="sedimentary">Sedimentary</button>
+        <button class="para-env-btn" data-env="hydrothermal">Hydrothermal</button>
+        <button class="para-env-btn" data-env="pegmatite">Pegmatite</button>
+      </div>
+      <canvas id="paraCanvas" height="560"></canvas>
+      <div id="paraInfo">Hover over a node to see mineral connections.</div>
+    </div>
+
+  </div>
+
+  <!-- ═══ ADD SPECIMEN MODAL ═══ -->
+  <div class="modal-backdrop" id="addModal">
+    <div class="modal-box">
+      <h3>Add Specimen</h3>
+      <form id="specimenForm">
+        <div class="form-grid">
+          <div class="form-group full">
+            <label>Label / Name *</label>
+            <input type="text" name="label_name" required placeholder="e.g. Purple Fluorite Octahedron" />
+          </div>
+          <div class="form-group">
+            <label>Mineral</label>
+            <select name="mineral_id" id="formMineralSelect">
+              <option value="">— none —</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Collector</label>
+            <input type="text" name="collector" placeholder="Name or institution" />
+          </div>
+          <div class="form-group">
+            <label>Dimensions</label>
+            <input type="text" name="dimensions" placeholder="60 × 45 × 30 mm" />
+          </div>
+          <div class="form-group">
+            <label>Mass (g)</label>
+            <input type="number" name="mass_g" step="0.1" placeholder="0.0" />
+          </div>
+          <div class="form-group">
+            <label>Hardness (Mohs)</label>
+            <input type="number" name="hardness_mohs" step="0.5" min="1" max="10" placeholder="7" />
+          </div>
+          <div class="form-group">
+            <label>Density (g/cm³)</label>
+            <input type="number" name="density_g_cm3" step="0.01" placeholder="2.65" />
+          </div>
+          <div class="form-group">
+            <label>Color(s)</label>
+            <input type="text" name="color" placeholder="purple, violet (comma-separated)" />
+          </div>
+          <div class="form-group">
+            <label>Luster</label>
+            <input type="text" name="luster" placeholder="vitreous" />
+          </div>
+          <div class="form-group">
+            <label>Streak</label>
+            <input type="text" name="streak" placeholder="white" />
+          </div>
+          <div class="form-group">
+            <label>UV Reaction</label>
+            <input type="text" name="uv_reaction" placeholder="strong blue (LW)" />
+          </div>
+          <div class="form-group">
+            <label>Magnetic</label>
+            <select name="magnetic">
+              <option value="">— unknown —</option>
+              <option>no</option>
+              <option>weakly</option>
+              <option>strongly magnetic</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Acid Reaction</label>
+            <input type="text" name="acid_reaction" placeholder="strong effervescence (HCl)" />
+          </div>
+          <div class="form-group">
+            <label>Confidence (0–1)</label>
+            <input type="number" name="confidence" step="0.05" min="0" max="1" value="0.9" />
+          </div>
+          <div class="form-group full">
+            <label>Notes / Locality</label>
+            <textarea name="notes" placeholder="Locality, habit description, special features…"></textarea>
+          </div>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn-cancel" id="btnModalCancel">Cancel</button>
+          <button type="submit" class="btn-submit">Save Specimen</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <footer class="footer">
+    <span>AtomicLithosphere v0.9 · 35 minerals · 12 rocks · 12 specimens · 3D gallery · P-T diagram · paragenesis</span>
+    <a href="https://atomiclithosphere.com">atomiclithosphere.com</a>
+  </footer>
+
+<script>
+// ═══════════════════════════════════════════════════════════
+// DATA — embedded from atomiclithosphere.db
+// ═══════════════════════════════════════════════════════════
+
+const MINERALS = [{"mineral_id":"MIN-GARNET-ALM","name":"Almandine","ideal_formula":"Fe₃Al₂(SiO₄)₃","mineral_group":"Silicates — Nesosilicates","crystal_system":"cubic","space_group":"Ia3̄d","mohs_hardness_min":7,"mohs_hardness_max":7.5,"density_min":4.05,"density_max":4.32,"streak":"white","luster":"vitreous","cleavage":"none","fracture":"conchoidal","habit":"dodecahedral","color_range":["red","red-brown","black"],"environment":"metamorphic, pegmatite","comp":{"wt_pct_oxide":{"Fe2O3":48.123,"Al2O3":20.485,"SiO2":36.214},"wt_pct_element":{"Fe":33.659,"Al":10.842,"Si":16.928,"O":38.572},"molar_mass":497.745,"formula_text":"Fe₃Al₂(SiO₄)₃"}},{"mineral_id":"MIN-APATITE","name":"Apatite","ideal_formula":"Ca₅(PO₄)₃(F,Cl,OH)","mineral_group":"Phosphates","crystal_system":"hexagonal","space_group":"P6₃/m","mohs_hardness_min":5,"mohs_hardness_max":5,"density_min":3.16,"density_max":3.22,"streak":"white","luster":"vitreous to subresinous","cleavage":"poor","fracture":"conchoidal","habit":"prismatic, tabular","color_range":["green","blue","yellow","purple","colorless"],"environment":"igneous, metamorphic, sedimentary","comp":{"wt_pct_oxide":{"CaO":55.724,"P2O5":42.315,"F":0.944,"Cl":1.761,"H2O":0.448},"wt_pct_element":{"Ca":39.826,"P":18.468,"O":38.951,"F":0.944,"Cl":1.761,"H":0.05},"molar_mass":503.164,"formula_text":"Ca₅(PO₄)₃(F,Cl,OH)"}},{"mineral_id":"MIN-PYROXENE-AUG","name":"Augite","ideal_formula":"(Ca,Na)(Mg,Fe,Al)(Si,Al)₂O₆","mineral_group":"Silicates — Inosilicates","crystal_system":"monoclinic","space_group":"C2/c","mohs_hardness_min":5,"mohs_hardness_max":6.5,"density_min":3.19,"density_max":3.56,"streak":"gray-green","luster":"vitreous","cleavage":"good {110} at ~87°","fracture":"uneven","habit":"prismatic","color_range":["black","dark green","brown"],"environment":"mafic/intermediate igneous, metamorphic","comp":{"wt_pct_oxide":{"CaO":12.844,"Na2O":7.098,"MgO":6.154,"Fe2O3":12.191,"Al2O3":31.137,"SiO2":27.523},"wt_pct_element":{"Ca":9.179,"Na":5.266,"Mg":3.711,"Fe":8.527,"Al":16.48,"Si":12.865,"O":43.972},"molar_mass":218.307,"formula_text":"(Ca,Na)(Mg,Fe,Al)(Si,Al)₂O₆"}},{"mineral_id":"MIN-BIOTITE","name":"Biotite","ideal_formula":"K(Mg,Fe)₃(AlSi₃O₁₀)(OH)₂","mineral_group":"Silicates — Phyllosilicates","crystal_system":"monoclinic","space_group":"C2/m","mohs_hardness_min":2.5,"mohs_hardness_max":3,"density_min":2.7,"density_max":3.3,"streak":"white","luster":"vitreous to submetallic","cleavage":"perfect {001}","fracture":"—","habit":"tabular, foliated","color_range":["black","dark brown","dark green"],"environment":"igneous, metamorphic","comp":{"wt_pct_oxide":{"K2O":10.138,"MgO":13.013,"Fe2O3":25.78,"Al2O3":10.974,"SiO2":38.8,"H2O":3.878},"wt_pct_element":{"K":8.416,"Mg":7.848,"Fe":18.031,"Al":5.808,"Si":18.137,"O":41.326,"H":0.434},"molar_mass":464.567,"formula_text":"K(Mg,Fe)₃(AlSi₃O₁₀)(OH)₂"}},{"mineral_id":"MIN-CALCITE","name":"Calcite","ideal_formula":"CaCO₃","mineral_group":"Carbonates","crystal_system":"trigonal","space_group":"R3̄c","mohs_hardness_min":3,"mohs_hardness_max":3,"density_min":2.71,"density_max":2.71,"streak":"white","luster":"vitreous","cleavage":"perfect {101̄4}","fracture":"conchoidal","habit":"rhombohedral, prismatic, scalenohedral","color_range":["colorless","white","gray","yellow","orange","blue","green"],"environment":"sedimentary, metamorphic, hydrothermal, biogenic","comp":{"wt_pct_oxide":{"CaO":56.029},"wt_pct_element":{"Ca":40.044,"C":12.001,"O":47.956},"molar_mass":100.086,"formula_text":"CaCO₃"}},{"mineral_id":"MIN-DOLOMITE","name":"Dolomite","ideal_formula":"CaMg(CO₃)₂","mineral_group":"Carbonates","crystal_system":"trigonal","space_group":"R3̄","mohs_hardness_min":3.5,"mohs_hardness_max":4,"density_min":2.84,"density_max":2.86,"streak":"white","luster":"vitreous to pearly","cleavage":"perfect {101̄1}","fracture":"subconchoidal","habit":"rhombohedral","color_range":["white","gray","pink","colorless"],"environment":"sedimentary, hydrothermal, diagenetic","comp":{"wt_pct_oxide":{"CaO":30.411,"MgO":21.857},"wt_pct_element":{"Ca":21.734,"Mg":13.181,"C":13.027,"O":52.058},"molar_mass":184.399,"formula_text":"CaMg(CO₃)₂"}},{"mineral_id":"MIN-FLUORITE","name":"Fluorite","ideal_formula":"CaF₂","mineral_group":"Halides","crystal_system":"cubic","space_group":"Fm3̄m","mohs_hardness_min":4,"mohs_hardness_max":4,"density_min":3.13,"density_max":3.18,"streak":"white","luster":"vitreous","cleavage":"perfect {111} octahedral","fracture":"conchoidal","habit":"cubic, octahedral","color_range":["purple","green","blue","yellow","colorless","pink"],"environment":"hydrothermal, pegmatite, sedimentary","comp":{"wt_pct_oxide":{"CaO":71.825,"F":48.667},"wt_pct_element":{"Ca":51.333,"F":48.667},"molar_mass":78.074,"formula_text":"CaF₂"}},{"mineral_id":"MIN-GYPSUM","name":"Gypsum","ideal_formula":"CaSO₄·2H₂O","mineral_group":"Sulfates","crystal_system":"monoclinic","space_group":"A2/a","mohs_hardness_min":2,"mohs_hardness_max":2,"density_min":2.31,"density_max":2.33,"streak":"white","luster":"vitreous to silky","cleavage":"perfect {010}","fracture":"conchoidal","habit":"tabular, prismatic, fibrous","color_range":["colorless","white","gray","yellow"],"environment":"evaporite, hydrothermal","comp":{"wt_pct_oxide":{"CaO":32.572,"SO3":46.5,"H2O":20.928},"wt_pct_element":{"Ca":23.279,"S":18.622,"O":55.757,"H":2.342},"molar_mass":172.164,"formula_text":"CaSO₄·2H₂O"}},{"mineral_id":"MIN-HALITE","name":"Halite","ideal_formula":"NaCl","mineral_group":"Halides","crystal_system":"cubic","space_group":"Fm3̄m","mohs_hardness_min":2,"mohs_hardness_max":2.5,"density_min":2.16,"density_max":2.16,"streak":"white","luster":"vitreous","cleavage":"perfect {100}","fracture":"conchoidal","habit":"cubic","color_range":["colorless","white","blue","pink","yellow"],"environment":"evaporite","comp":{"wt_pct_oxide":{"Na2O":53.028,"Cl":60.661},"wt_pct_element":{"Na":39.339,"Cl":60.661},"molar_mass":58.44,"formula_text":"NaCl"}},{"mineral_id":"MIN-HEMATITE","name":"Hematite","ideal_formula":"Fe₂O₃","mineral_group":"Oxides","crystal_system":"trigonal","space_group":"R3̄c","mohs_hardness_min":5,"mohs_hardness_max":6.5,"density_min":5.26,"density_max":5.26,"streak":"red-brown","luster":"metallic to earthy","cleavage":"none","fracture":"subconchoidal","habit":"tabular, botryoidal, massive","color_range":["steel-gray","black","red-brown"],"environment":"sedimentary, hydrothermal, metamorphic, weathering","comp":{"wt_pct_oxide":{"Fe2O3":100},"wt_pct_element":{"Fe":69.943,"O":30.057},"molar_mass":159.687,"formula_text":"Fe₂O₃"}},{"mineral_id":"MIN-HORNBLENDE","name":"Hornblende","ideal_formula":"Ca₂(Mg,Fe,Al)₅(Al,Si)₈O₂₂(OH)₂","mineral_group":"Silicates — Inosilicates","crystal_system":"monoclinic","space_group":"C2/m","mohs_hardness_min":5,"mohs_hardness_max":6,"density_min":3.02,"density_max":3.45,"streak":"gray-white","luster":"vitreous","cleavage":"perfect {110} at 56°/124°","fracture":"uneven","habit":"prismatic","color_range":["dark green","black","brown"],"environment":"intermediate igneous, metamorphic","comp":{"wt_pct_oxide":{"CaO":12.966,"MgO":7.766,"Fe2O3":15.385,"Al2O3":33.399,"SiO2":27.785,"H2O":2.083},"wt_pct_element":{"Ca":9.267,"Mg":4.683,"Fe":10.76,"Al":17.677,"Si":12.988,"O":44.392,"H":0.233},"molar_mass":864.973,"formula_text":"Ca₂(Mg,Fe,Al)₅(Al,Si)₈O₂₂(OH)₂"}},{"mineral_id":"MIN-KAOLINITE","name":"Kaolinite","ideal_formula":"Al₂Si₂O₅(OH)₄","mineral_group":"Silicates — Phyllosilicates","crystal_system":"triclinic","space_group":"C1","mohs_hardness_min":2,"mohs_hardness_max":2.5,"density_min":2.6,"density_max":2.63,"streak":"white","luster":"earthy to pearly","cleavage":"perfect {001}","fracture":"earthy","habit":"massive, earthy","color_range":["white","gray","yellow","brown"],"environment":"weathering of feldspars, hydrothermal, sedimentary","comp":{"wt_pct_oxide":{"Al2O3":39.495,"SiO2":46.548,"H2O":13.957},"wt_pct_element":{"Al":20.903,"Si":21.759,"O":55.776,"H":1.562},"molar_mass":258.159,"formula_text":"Al₂Si₂O₅(OH)₄"}},{"mineral_id":"MIN-MAGNETITE","name":"Magnetite","ideal_formula":"Fe₃O₄","mineral_group":"Oxides — Spinels","crystal_system":"cubic","space_group":"Fd3̄m","mohs_hardness_min":5.5,"mohs_hardness_max":6.5,"density_min":5.17,"density_max":5.18,"streak":"black","luster":"metallic to submetallic","cleavage":"none","fracture":"subconchoidal","habit":"octahedral","color_range":["black"],"environment":"igneous, metamorphic, sedimentary (detrital)","comp":{"wt_pct_oxide":{"Fe2O3":103.455},"wt_pct_element":{"Fe":72.36,"O":27.64},"molar_mass":231.531,"formula_text":"Fe₃O₄"}},{"mineral_id":"MIN-MUSCOVITE","name":"Muscovite","ideal_formula":"KAl₂(AlSi₃O₁₀)(OH)₂","mineral_group":"Silicates — Phyllosilicates","crystal_system":"monoclinic","space_group":"C2/c","mohs_hardness_min":2,"mohs_hardness_max":2.5,"density_min":2.76,"density_max":2.88,"streak":"white","luster":"vitreous to pearly","cleavage":"perfect {001}","fracture":"—","habit":"tabular, foliated","color_range":["colorless","silvery","pale green","brown"],"environment":"felsic igneous, metamorphic, pegmatite","comp":{"wt_pct_oxide":{"K2O":11.824,"Al2O3":38.398,"SiO2":45.255,"H2O":4.523},"wt_pct_element":{"K":9.816,"Al":20.323,"Si":21.154,"O":48.201,"H":0.506},"molar_mass":398.306,"formula_text":"KAl₂(AlSi₃O₁₀)(OH)₂"}},{"mineral_id":"MIN-OLIVINE","name":"Olivine","ideal_formula":"(Mg,Fe)₂SiO₄","mineral_group":"Silicates — Nesosilicates","crystal_system":"orthorhombic","space_group":"Pbnm","mohs_hardness_min":6.5,"mohs_hardness_max":7,"density_min":3.22,"density_max":4.39,"streak":"colorless","luster":"vitreous","cleavage":"poor","fracture":"conchoidal","habit":"granular","color_range":["green","yellow-green","brown"],"environment":"mafic igneous, mantle, meteorites","comp":{"wt_pct_oxide":{"MgO":23.401,"Fe2O3":46.358,"SiO2":34.886},"wt_pct_element":{"Mg":14.112,"Fe":32.424,"Si":16.307,"O":37.157},"molar_mass":172.232,"formula_text":"(Mg,Fe)₂SiO₄"}},{"mineral_id":"MIN-FELDSPAR-ORTH","name":"Orthoclase","ideal_formula":"KAlSi₃O₈","mineral_group":"Silicates — Tectosilicates","crystal_system":"monoclinic","space_group":"C2/m","mohs_hardness_min":6,"mohs_hardness_max":6.5,"density_min":2.55,"density_max":2.63,"streak":"white","luster":"vitreous","cleavage":"perfect {001}, good {010}","fracture":"uneven","habit":"prismatic","color_range":["white","pink","gray","yellow"],"environment":"igneous, metamorphic, pegmatite","comp":{"wt_pct_oxide":{"K2O":16.921,"Al2O3":18.317,"SiO2":64.762},"wt_pct_element":{"K":14.047,"Al":9.694,"Si":30.273,"O":45.986},"molar_mass":278.33,"formula_text":"KAlSi₃O₈"}},{"mineral_id":"MIN-FELDSPAR-PLAG","name":"Plagioclase","ideal_formula":"NaAlSi₃O₈ – CaAl₂Si₂O₈","mineral_group":"Silicates — Tectosilicates","crystal_system":"triclinic","space_group":"C1̄","mohs_hardness_min":6,"mohs_hardness_max":6.5,"density_min":2.62,"density_max":2.76,"streak":"white","luster":"vitreous","cleavage":"perfect {001}, good {010}","fracture":"uneven","habit":"tabular","color_range":["white","gray","blue-gray","green"],"environment":"igneous, metamorphic","comp":{"wt_pct_oxide":{"Na2O":5.734,"Al2O3":28.3,"SiO2":55.589,"CaO":10.376},"wt_pct_element":{"Na":4.254,"Al":14.978,"Si":25.985,"O":47.367,"Ca":7.416},"molar_mass":540.428,"formula_text":"NaAlSi₃O₈ – CaAl₂Si₂O₈"}},{"mineral_id":"MIN-PYRITE","name":"Pyrite","ideal_formula":"FeS₂","mineral_group":"Sulfides","crystal_system":"cubic","space_group":"Pa3̄","mohs_hardness_min":6,"mohs_hardness_max":6.5,"density_min":5.01,"density_max":5.02,"streak":"greenish-black","luster":"metallic","cleavage":"indistinct","fracture":"conchoidal","habit":"cubic, pyritohedral","color_range":["brass-yellow"],"environment":"hydrothermal, sedimentary, magmatic, metamorphic","comp":{"wt_pct_oxide":{"Fe2O3":66.556,"SO3":133.467},"wt_pct_element":{"Fe":46.551,"S":53.449},"molar_mass":119.965,"formula_text":"FeS₂"}},{"mineral_id":"MIN-QUARTZ","name":"Quartz","ideal_formula":"SiO₂","mineral_group":"Silicates — Tectosilicates","crystal_system":"trigonal","space_group":"P3₁21","mohs_hardness_min":7,"mohs_hardness_max":7,"density_min":2.65,"density_max":2.66,"streak":"white","luster":"vitreous","cleavage":"none","fracture":"conchoidal","habit":"prismatic","color_range":["colorless","white","purple","pink","gray","brown","black"],"environment":"ubiquitous — igneous, metamorphic, sedimentary, hydrothermal","comp":{"wt_pct_oxide":{"SiO2":100},"wt_pct_element":{"Si":46.745,"O":53.255},"molar_mass":60.084,"formula_text":"SiO₂"}},{"mineral_id":"MIN-TALC","name":"Talc","ideal_formula":"Mg₃Si₄O₁₀(OH)₂","mineral_group":"Silicates — Phyllosilicates","crystal_system":"monoclinic","space_group":"C2/c","mohs_hardness_min":1,"mohs_hardness_max":1,"density_min":2.58,"density_max":2.83,"streak":"white","luster":"pearly to greasy","cleavage":"perfect {001}","fracture":"—","habit":"foliated, massive","color_range":["white","green","gray"],"environment":"metamorphic (ultramafic), hydrothermal","comp":{"wt_pct_oxide":{"MgO":31.881,"SiO2":63.369,"H2O":4.75},"wt_pct_element":{"Mg":19.225,"Si":29.622,"O":50.621,"H":0.532},"molar_mass":379.263,"formula_text":"Mg₃Si₄O₁₀(OH)₂"}},{"mineral_id":"MIN-ZIRCON","name":"Zircon","ideal_formula":"ZrSiO₄","mineral_group":"Silicates — Nesosilicates","crystal_system":"tetragonal","space_group":"I4₁/amd","mohs_hardness_min":7.5,"mohs_hardness_max":7.5,"density_min":4.6,"density_max":4.7,"streak":"white","luster":"adamantine","cleavage":"poor","fracture":"conchoidal","habit":"prismatic, bipyramidal","color_range":["colorless","yellow","red","brown","blue"],"environment":"igneous, metamorphic, sedimentary (detrital)","comp":{"wt_pct_oxide":{"ZrO2":67.24,"SiO2":32.76},"wt_pct_element":{"Zr":49.77,"Si":15.32,"O":34.91},"molar_mass":183.31,"formula_text":"ZrSiO₄"}},{"mineral_id":"MIN-RUTILE","name":"Rutile","ideal_formula":"TiO₂","mineral_group":"Oxides","crystal_system":"tetragonal","space_group":"P4₂/mnm","mohs_hardness_min":6,"mohs_hardness_max":6.5,"density_min":4.23,"density_max":4.25,"streak":"pale brown","luster":"adamantine to metallic","cleavage":"perfect {110}","fracture":"conchoidal","habit":"prismatic, acicular","color_range":["red-brown","black","golden","blue"],"environment":"igneous, metamorphic, sedimentary","comp":{"wt_pct_oxide":{"TiO2":100},"wt_pct_element":{"Ti":59.94,"O":40.06},"molar_mass":79.87,"formula_text":"TiO₂"}},{"mineral_id":"MIN-CORUNDUM","name":"Corundum","ideal_formula":"Al₂O₃","mineral_group":"Oxides","crystal_system":"trigonal","space_group":"R3̄c","mohs_hardness_min":9,"mohs_hardness_max":9,"density_min":3.99,"density_max":4.01,"streak":"white","luster":"adamantine to vitreous","cleavage":"none","fracture":"conchoidal","habit":"prismatic, tabular, rhombohedral","color_range":["colorless","blue","red","gray","brown"],"environment":"metamorphic, igneous, pegmatite","comp":{"wt_pct_oxide":{"Al2O3":100},"wt_pct_element":{"Al":52.93,"O":47.07},"molar_mass":101.96,"formula_text":"Al₂O₃"}},{"mineral_id":"MIN-SPINEL","name":"Spinel","ideal_formula":"MgAl₂O₄","mineral_group":"Oxides — Spinels","crystal_system":"cubic","space_group":"Fd3̄m","mohs_hardness_min":8,"mohs_hardness_max":8,"density_min":3.55,"density_max":3.63,"streak":"white","luster":"vitreous","cleavage":"none","fracture":"conchoidal","habit":"octahedral","color_range":["red","blue","green","colorless","black"],"environment":"metamorphic, igneous, pegmatite","comp":{"wt_pct_oxide":{"MgO":28.33,"Al2O3":71.67},"wt_pct_element":{"Mg":17.08,"Al":37.93,"O":44.99},"molar_mass":142.27,"formula_text":"MgAl₂O₄"}},{"mineral_id":"MIN-BERYL","name":"Beryl","ideal_formula":"Be₃Al₂Si₆O₁₈","mineral_group":"Silicates — Cyclosilicates","crystal_system":"hexagonal","space_group":"P6/mcc","mohs_hardness_min":7.5,"mohs_hardness_max":8,"density_min":2.63,"density_max":2.80,"streak":"white","luster":"vitreous","cleavage":"poor","fracture":"conchoidal","habit":"prismatic, hexagonal","color_range":["green","blue","pink","yellow","colorless"],"environment":"pegmatite, hydrothermal","comp":{"wt_pct_oxide":{"BeO":14.14,"Al2O3":19.01,"SiO2":66.85},"wt_pct_element":{"Be":5.03,"Al":10.04,"Si":31.35,"O":53.58},"molar_mass":537.53,"formula_text":"Be₃Al₂Si₆O₁₈"}},{"mineral_id":"MIN-TOURMALINE","name":"Tourmaline","ideal_formula":"NaFe₃Al₆(BO₃)₃Si₆O₁₈(OH)₄","mineral_group":"Silicates — Cyclosilicates","crystal_system":"trigonal","space_group":"R3m","mohs_hardness_min":7,"mohs_hardness_max":7.5,"density_min":3.0,"density_max":3.2,"streak":"white","luster":"vitreous","cleavage":"very poor","fracture":"conchoidal","habit":"prismatic, striated, hemimorphic","color_range":["black","green","blue","pink","multicolored"],"environment":"pegmatite, metamorphic, hydrothermal","comp":{"wt_pct_oxide":{"Na2O":2.1,"Fe2O3":17.5,"Al2O3":28.9,"B2O3":5.8,"SiO2":43.4,"H2O":1.3},"wt_pct_element":{"Na":1.56,"Fe":12.25,"Al":15.3,"B":1.81,"Si":20.28,"O":48.5,"H":0.3},"molar_mass":1004.3,"formula_text":"NaFe₃Al₆(BO₃)₃Si₆O₁₈(OH)₄"}},{"mineral_id":"MIN-TOPAZ","name":"Topaz","ideal_formula":"Al₂SiO₄(F,OH)₂","mineral_group":"Silicates — Nesosilicates","crystal_system":"orthorhombic","space_group":"Pbnm","mohs_hardness_min":8,"mohs_hardness_max":8,"density_min":3.49,"density_max":3.57,"streak":"white","luster":"vitreous","cleavage":"perfect {001}","fracture":"conchoidal","habit":"prismatic, striated","color_range":["colorless","blue","yellow","pink","orange"],"environment":"pegmatite, hydrothermal, rhyolite cavities","comp":{"wt_pct_oxide":{"Al2O3":55.4,"SiO2":26.1,"F":18.5},"wt_pct_element":{"Al":29.32,"Si":15.26,"O":34.77,"F":20.65},"molar_mass":184.05,"formula_text":"Al₂SiO₄F₂"}},{"mineral_id":"MIN-GARNET-PYR","name":"Pyrope","ideal_formula":"Mg₃Al₂(SiO₄)₃","mineral_group":"Silicates — Nesosilicates","crystal_system":"cubic","space_group":"Ia3̄d","mohs_hardness_min":7,"mohs_hardness_max":7.5,"density_min":3.56,"density_max":3.58,"streak":"white","luster":"vitreous","cleavage":"none","fracture":"conchoidal","habit":"dodecahedral","color_range":["deep red","purple","red-orange"],"environment":"metamorphic, mantle peridotite","comp":{"wt_pct_oxide":{"MgO":30.22,"Al2O3":25.29,"SiO2":44.49},"wt_pct_element":{"Mg":18.09,"Al":13.39,"Si":20.9,"O":47.62},"molar_mass":403.16,"formula_text":"Mg₃Al₂(SiO₄)₃"}},{"mineral_id":"MIN-EPIDOTE","name":"Epidote","ideal_formula":"Ca₂Al₂Fe(SiO₄)(Si₂O₇)O(OH)","mineral_group":"Silicates — Sorosilicates","crystal_system":"monoclinic","space_group":"P2₁/m","mohs_hardness_min":6,"mohs_hardness_max":7,"density_min":3.35,"density_max":3.45,"streak":"white","luster":"vitreous","cleavage":"perfect {001}","fracture":"uneven","habit":"prismatic, striated","color_range":["pistachio green","yellow-green","black"],"environment":"metamorphic, hydrothermal, contact metamorphic","comp":{"wt_pct_oxide":{"CaO":22.8,"Al2O3":24.0,"Fe2O3":15.1,"SiO2":37.2,"H2O":0.9},"wt_pct_element":{"Ca":16.3,"Al":12.7,"Fe":10.6,"Si":17.4,"O":42.7,"H":0.1},"molar_mass":483.23,"formula_text":"Ca₂Al₂Fe(SiO₄)(Si₂O₇)O(OH)"}},{"mineral_id":"MIN-WOLLASTONITE","name":"Wollastonite","ideal_formula":"CaSiO₃","mineral_group":"Silicates — Inosilicates","crystal_system":"triclinic","space_group":"P1̅","mohs_hardness_min":4.5,"mohs_hardness_max":5,"density_min":2.86,"density_max":3.09,"streak":"white","luster":"vitreous to silky","cleavage":"perfect {100}","fracture":"uneven","habit":"tabular, fibrous","color_range":["white","gray","colorless"],"environment":"contact metamorphic, calcareous metamorphic","comp":{"wt_pct_oxide":{"CaO":48.28,"SiO2":51.72},"wt_pct_element":{"Ca":34.5,"Si":24.18,"O":41.32},"molar_mass":116.17,"formula_text":"CaSiO₃"}},{"mineral_id":"MIN-ENSTATITE","name":"Enstatite","ideal_formula":"MgSiO₃","mineral_group":"Silicates — Inosilicates","crystal_system":"orthorhombic","space_group":"Pbca","mohs_hardness_min":5.5,"mohs_hardness_max":6,"density_min":3.19,"density_max":3.21,"streak":"gray","luster":"vitreous","cleavage":"good {210}","fracture":"uneven","habit":"prismatic","color_range":["gray","white","green","brown"],"environment":"mafic igneous, metamorphic, meteorites","comp":{"wt_pct_oxide":{"MgO":40.08,"SiO2":59.92},"wt_pct_element":{"Mg":24.21,"Si":27.98,"O":47.81},"molar_mass":100.4,"formula_text":"MgSiO₃"}},{"mineral_id":"MIN-CHLORITE","name":"Chlorite","ideal_formula":"(Mg,Fe)₅Al(AlSi₃)O₁₀(OH)₈","mineral_group":"Silicates — Phyllosilicates","crystal_system":"monoclinic","space_group":"C2/m","mohs_hardness_min":2,"mohs_hardness_max":2.5,"density_min":2.6,"density_max":3.3,"streak":"white","luster":"vitreous to pearly","cleavage":"perfect {001}","fracture":"—","habit":"foliated, massive","color_range":["green","olive","gray","white"],"environment":"metamorphic, hydrothermal, alteration product","comp":{"wt_pct_oxide":{"MgO":35.6,"FeO":3.5,"Al2O3":16.8,"SiO2":32.7,"H2O":11.4},"wt_pct_element":{"Mg":21.5,"Fe":2.5,"Al":8.9,"Si":15.3,"O":49.8,"H":1.0},"molar_mass":555.8,"formula_text":"(Mg,Fe)₅Al(AlSi₃)O₁₀(OH)₈"}},{"mineral_id":"MIN-ANHYDRITE","name":"Anhydrite","ideal_formula":"CaSO₄","mineral_group":"Sulfates","crystal_system":"orthorhombic","space_group":"Amma","mohs_hardness_min":3,"mohs_hardness_max":3.5,"density_min":2.89,"density_max":2.98,"streak":"white","luster":"vitreous to pearly","cleavage":"perfect {010}, good {100}","fracture":"conchoidal","habit":"tabular, massive","color_range":["colorless","white","blue","gray"],"environment":"evaporite, hydrothermal","comp":{"wt_pct_oxide":{"CaO":41.19,"SO3":58.81},"wt_pct_element":{"Ca":29.44,"S":23.55,"O":47.01},"molar_mass":136.15,"formula_text":"CaSO₄"}},{"mineral_id":"MIN-STAUROLITE","name":"Staurolite","ideal_formula":"Fe₂Al₉Si₄O₂₃(OH)","mineral_group":"Silicates — Nesosilicates","crystal_system":"monoclinic","space_group":"C2/m","mohs_hardness_min":7,"mohs_hardness_max":7.5,"density_min":3.65,"density_max":3.83,"streak":"white","luster":"vitreous to resinous","cleavage":"good {010}","fracture":"conchoidal","habit":"prismatic, cruciform twins","color_range":["brown","black","yellow-brown"],"environment":"medium-grade regional metamorphic","comp":{"wt_pct_oxide":{"Fe2O3":18.2,"Al2O3":52.9,"SiO2":27.5,"H2O":1.4},"wt_pct_element":{"Fe":12.7,"Al":28.0,"Si":12.8,"O":46.4,"H":0.1},"molar_mass":883.0,"formula_text":"Fe₂Al₉Si₄O₂₃(OH)"}},{"mineral_id":"MIN-CHRYSOTILE","name":"Chrysotile","ideal_formula":"Mg₃Si₂O₅(OH)₄","mineral_group":"Silicates — Phyllosilicates","crystal_system":"monoclinic","space_group":"Cc","mohs_hardness_min":3,"mohs_hardness_max":4,"density_min":2.53,"density_max":2.60,"streak":"white","luster":"silky","cleavage":"perfect {001}","fracture":"—","habit":"fibrous, asbestiform","color_range":["white","green","yellow"],"environment":"metamorphic (ultramafic), hydrothermal","comp":{"wt_pct_oxide":{"MgO":43.63,"SiO2":44.54,"H2O":11.83},"wt_pct_element":{"Mg":26.32,"Si":20.27,"O":51.96,"H":1.46},"molar_mass":277.15,"formula_text":"Mg₃Si₂O₅(OH)₄"}}];
+
+const ROCKS = [{"rock_id":"ROCK-BASALT","name":"Basalt","category":"igneous","subcategory":"volcanic mafic","typical_mineralogy":["plagioclase","augite","olivine","magnetite"],"texture":"aphanitic","grain_size":"fine","formation_process":"rapid cooling of mafic lava"},{"rock_id":"ROCK-GABBRO","name":"Gabbro","category":"igneous","subcategory":"plutonic mafic","typical_mineralogy":["plagioclase","augite","olivine","magnetite"],"texture":"phaneritic","grain_size":"coarse","formation_process":"slow cooling of mafic magma"},{"rock_id":"ROCK-GNEISS","name":"Gneiss","category":"metamorphic","subcategory":"high-grade","typical_mineralogy":["quartz","feldspar","biotite","hornblende"],"texture":"foliated, gneissose banding","grain_size":"coarse","formation_process":"high-grade regional metamorphism"},{"rock_id":"ROCK-GRANITE","name":"Granite","category":"igneous","subcategory":"plutonic felsic","typical_mineralogy":["quartz","orthoclase","plagioclase","biotite","muscovite"],"texture":"phaneritic","grain_size":"coarse","formation_process":"slow cooling of felsic magma"},{"rock_id":"ROCK-LIMESTONE","name":"Limestone","category":"sedimentary","subcategory":"chemical/biogenic","typical_mineralogy":["calcite","aragonite"],"texture":"crystalline to bioclastic","grain_size":"variable","formation_process":"biogenic or chemical precipitation of CaCO₃"},{"rock_id":"ROCK-MARBLE","name":"Marble","category":"metamorphic","subcategory":"non-foliated","typical_mineralogy":["calcite","dolomite"],"texture":"non-foliated, granoblastic","grain_size":"medium-coarse","formation_process":"metamorphism of limestone/dolostone"},{"rock_id":"ROCK-QUARTZITE","name":"Quartzite","category":"metamorphic","subcategory":"non-foliated","typical_mineralogy":["quartz"],"texture":"non-foliated, granoblastic","grain_size":"medium","formation_process":"metamorphism of sandstone"},{"rock_id":"ROCK-RHYOLITE","name":"Rhyolite","category":"igneous","subcategory":"volcanic felsic","typical_mineralogy":["quartz","orthoclase","plagioclase","biotite"],"texture":"aphanitic to porphyritic","grain_size":"fine","formation_process":"rapid cooling of felsic lava"},{"rock_id":"ROCK-SANDSTONE","name":"Sandstone","category":"sedimentary","subcategory":"clastic","typical_mineralogy":["quartz","feldspar","mica"],"texture":"clastic","grain_size":"medium (0.0625–2 mm)","formation_process":"lithification of sand"},{"rock_id":"ROCK-SCHIST","name":"Schist","category":"metamorphic","subcategory":"medium-grade","typical_mineralogy":["muscovite","biotite","garnet","quartz"],"texture":"foliated, schistose","grain_size":"medium-coarse","formation_process":"medium-grade regional metamorphism"},{"rock_id":"ROCK-SHALE","name":"Shale","category":"sedimentary","subcategory":"clastic","typical_mineralogy":["clay minerals","quartz","feldspar"],"texture":"fissile","grain_size":"fine (<0.0625 mm)","formation_process":"compaction of mud/clay"},{"rock_id":"ROCK-SLATE","name":"Slate","category":"metamorphic","subcategory":"low-grade","typical_mineralogy":["clay minerals","chlorite","muscovite","quartz"],"texture":"foliated, slaty cleavage","grain_size":"very fine","formation_process":"low-grade metamorphism of shale"}];
+
+// ═══════════════════════════════════════════════════════════
+// COLOR MAP
+// ═══════════════════════════════════════════════════════════
+
+const COLOR_MAP = {
+  'red': '#c44', 'red-brown': '#a44', 'black': '#333', 'green': '#6b9b5e',
+  'blue': '#5a8fb8', 'yellow': '#c4a831', 'purple': '#8b6baa', 'colorless': '#e8e4dc',
+  'white': '#e8e4dc', 'gray': '#888', 'pink': '#d4859a', 'orange': '#c87a3a',
+  'brown': '#8b6b4a', 'blue-gray': '#7a8b9a', 'silvery': '#c0c0c0', 'pale green': '#9cba8c',
+  'dark brown': '#5a3a2a', 'dark green': '#3a6a3a', 'brass-yellow': '#c4a831',
+  'steel-gray': '#666', 'gray-green': '#6a8a6a', 'gray-white': '#bbb',
+  'yellow-green': '#8ba840', 'green-gray': '#6a8a6a',
+};
+
+const OXIDE_COLORS = {
+  'SiO2': '#5a8fb8', 'Al2O3': '#8b6baa', 'Fe2O3': '#c44', 'CaO': '#6b9b5e',
+  'MgO': '#4aaa7a', 'K2O': '#c87a3a', 'Na2O': '#c4a831', 'TiO2': '#d4859a',
+  'P2O5': '#aa6b8b', 'SO3': '#bba040', 'H2O': '#5abbb8', 'F': '#5ad4d4',
+  'Cl': '#50c050', 'FeO': '#a33',
+};
+
+// ═══════════════════════════════════════════════════════════
+// CLIENT-SIDE FORMULA PARSER
+// ═══════════════════════════════════════════════════════════
+
+const ATOMIC_MASS = {H:1.008,He:4.0026,Li:6.941,Be:9.0122,B:10.81,C:12.011,N:14.007,O:15.999,F:18.998,Ne:20.18,Na:22.99,Mg:24.305,Al:26.982,Si:28.086,P:30.974,S:32.06,Cl:35.45,Ar:39.948,K:39.098,Ca:40.078,Ti:47.867,V:50.942,Cr:51.996,Mn:54.938,Fe:55.845,Co:58.933,Ni:58.693,Cu:63.546,Zn:65.38,Ga:69.723,Ge:72.63,As:74.922,Se:78.971,Br:79.904,Rb:85.468,Sr:87.62,Y:88.906,Zr:91.224,Nb:92.906,Mo:95.95,Ru:101.07,Rh:102.91,Pd:106.42,Ag:107.87,Sn:118.71,Sb:121.76,Ba:137.33,La:138.91,Ce:140.12,Pb:207.2,Bi:208.98,U:238.03};
+
+function parseFormula(raw) {
+  // Normalize unicode subscripts
+  const sub = {'₀':'0','₁':'1','₂':'2','₃':'3','₄':'4','₅':'5','₆':'6','₇':'7','₈':'8','₉':'9'};
+  let f = raw;
+  for (const [k,v] of Object.entries(sub)) f = f.replaceAll(k, v);
+  // Remove spaces, dashes (solid solution separator), middot for hydration
+  f = f.replace(/\s*[–—]\s*/g, '').replace(/·/g, '.');
+
+  const elems = {};
+
+  function addElem(sym, n) {
+    elems[sym] = (elems[sym] || 0) + n;
+  }
+
+  function parseSegment(s, multiplier) {
+    let i = 0;
+    while (i < s.length) {
+      if (s[i] === '(') {
+        // Find matching )
+        let depth = 1, j = i + 1;
+        while (j < s.length && depth > 0) {
+          if (s[j] === '(') depth++;
+          if (s[j] === ')') depth--;
+          j++;
+        }
+        const inner = s.slice(i + 1, j - 1);
+        // Read trailing number
+        let numStr = '';
+        while (j < s.length && /[0-9.]/.test(s[j])) { numStr += s[j]; j++; }
+        const n = numStr ? parseFloat(numStr) : 1;
+        parseSegment(inner, multiplier * n);
+        i = j;
+      } else if (/[A-Z]/.test(s[i])) {
+        let sym = s[i]; i++;
+        while (i < s.length && /[a-z]/.test(s[i])) { sym += s[i]; i++; }
+        let numStr = '';
+        while (i < s.length && /[0-9.]/.test(s[i])) { numStr += s[i]; i++; }
+        const n = numStr ? parseFloat(numStr) : 1;
+        addElem(sym, n * multiplier);
+      } else if (s[i] === '.') {
+        // Hydration: e.g. CaSO4.2H2O — treat rest with multiplier
+        i++;
+        let numStr = '';
+        while (i < s.length && /[0-9.]/.test(s[i])) { numStr += s[i]; i++; }
+        const n = numStr ? parseFloat(numStr) : 1;
+        const rest = s.slice(i);
+        parseSegment(rest, multiplier * n);
+        return;
+      } else if (s[i] === ',') {
+        // Solid solution: (Mg,Fe) — each gets 0.5
+        // Already handled by treating comma-separated elements
+        i++;
+      } else {
+        i++;
+      }
+    }
+  }
+
+  // Handle comma groups: (Mg,Fe) → split each gets equal share
+  // Simple approach: replace (A,B,C) with averaged amounts
+  f = f.replace(/\(([A-Z][a-z]?(?:,[A-Z][a-z]?)+)\)/g, (match, group) => {
+    const parts = group.split(',');
+    return parts.map(p => p).join('');
+  });
+
+  parseSegment(f, 1);
+  return elems;
+}
+
+function molarMass(elems) {
+  let m = 0;
+  for (const [sym, n] of Object.entries(elems)) {
+    m += (ATOMIC_MASS[sym] || 0) * n;
+  }
+  return m;
+}
+
+function elementWtPct(elems) {
+  const mm = molarMass(elems);
+  if (mm === 0) return {};
+  const pct = {};
+  for (const [sym, n] of Object.entries(elems)) {
+    const w = ((ATOMIC_MASS[sym] || 0) * n / mm) * 100;
+    if (w > 0.01) pct[sym] = Math.round(w * 1000) / 1000;
+  }
+  return pct;
+}
+
+// ═══════════════════════════════════════════════════════════
+// RENDERING
+// ═══════════════════════════════════════════════════════════
+
+function hardnessStr(min, max) {
+  if (min === max) return String(min);
+  return `${min}–${max}`;
+}
+
+function densityStr(min, max) {
+  if (min === max) return `${min} g/cm³`;
+  return `${min}–${max} g/cm³`;
+}
+
+function colorChips(colors) {
+  if (!colors || !colors.length) return '';
+  return colors.map(c => {
+    const hex = COLOR_MAP[c.toLowerCase()] || '#888';
+    return `<span class="mc-color-chip" style="background:${hex}" title="${c}"></span>`;
+  }).join('');
+}
+
+function compBars(oxide_data, container) {
+  if (!oxide_data) { container.innerHTML = '<span style="color:var(--muted);font-size:12px">No composition data</span>'; return; }
+  const entries = Object.entries(oxide_data).filter(([,v]) => v > 0.5).sort((a,b) => b[1] - a[1]);
+  const max = Math.max(...entries.map(e => e[1]), 100);
+  container.innerHTML = entries.map(([ox, pct]) => {
+    const color = OXIDE_COLORS[ox] || 'var(--muted)';
+    const w = Math.min((pct / max) * 100, 100);
+    return `<div class="comp-bar-wrap">
+      <span class="comp-bar-label">${ox}</span>
+      <div class="comp-bar-track"><div class="comp-bar-fill" style="width:${w}%;background:${color}"></div></div>
+      <span class="comp-bar-pct">${pct.toFixed(1)}%</span>
+    </div>`;
+  }).join('');
+}
+
+function renderMineralCard(m) {
+  const card = document.createElement('div');
+  card.className = 'mineral-card';
+  card.dataset.id = m.mineral_id;
+  if (compareSet.has(m.mineral_id)) card.classList.add('compare-chip', 'selected');
+
+  const hMin = m.mohs_hardness_min, hMax = m.mohs_hardness_max;
+  const dMin = m.density_min, dMax = m.density_max;
+
+  // Extract group short name
+  const groupShort = (m.mineral_group || '').replace('Silicates — ', '').replace(' — ', ' · ');
+
+  // Ceramics bridge
+  const gr = GLAZE_ROLE[m.mineral_id];
+  const ceramicsHtml = gr ? `
+    <div style="margin-top:8px">
+      <a class="ceramics-link" href="https://groundequals.com/?mat=${encodeURIComponent(m.name)}" target="_blank" title="${gr.note}">
+        ⊕ Ground= &middot; ${gr.chip}
+      </a>
+      <div style="font-size:11px;color:var(--muted);margin-top:3px">${gr.note}</div>
+    </div>` : '';
+
+  card.innerHTML = `
+    <div class="mc-header">
+      <span class="mc-name">${m.name}</span>
+      <span class="mc-formula">${m.ideal_formula}</span>
+    </div>
+    <div class="mc-meta">
+      <span class="mc-meta-item">Hardness <strong>${hardnessStr(hMin, hMax)}</strong></span>
+      <span class="mc-meta-item">System <strong>${m.crystal_system}</strong></span>
+      <span class="mc-meta-item">Density <strong>${densityStr(dMin, dMax)}</strong></span>
+    </div>
+    <div class="mc-colors">${colorChips(m.color_range)}</div>
+    <div class="mc-tags">
+      <span class="mc-tag">${groupShort}</span>
+      <span class="mc-tag">${m.habit || ''}</span>
+    </div>
+    <div class="mc-detail">
+      <div class="detail-grid">
+        <div class="detail-row"><span class="detail-label">Luster</span><span class="detail-value">${m.luster || '—'}</span></div>
+        <div class="detail-row"><span class="detail-label">Streak</span><span class="detail-value">${m.streak || '—'}</span></div>
+        <div class="detail-row"><span class="detail-label">Cleavage</span><span class="detail-value">${m.cleavage || '—'}</span></div>
+        <div class="detail-row"><span class="detail-label">Fracture</span><span class="detail-value">${m.fracture || '—'}</span></div>
+        <div class="detail-row"><span class="detail-label">Space Group</span><span class="detail-value">${m.space_group || '—'}</span></div>
+        <div class="detail-row"><span class="detail-label">Environment</span><span class="detail-value">${m.environment || '—'}</span></div>
+      </div>
+      ${m.comp ? `
+      <div class="comp-section">
+        <h4>Oxide Composition (wt%)</h4>
+        <div class="comp-bars" data-mineral="${m.mineral_id}"></div>
+      </div>
+      <div style="font-family:'IBM Plex Mono',monospace;font-size:12px;color:var(--muted);margin-top:8px">
+        Molar mass: ${m.comp.molar_mass?.toFixed(2) || '—'} g/mol
+      </div>` : ''}
+      ${ceramicsHtml}
+    </div>
+  `;
+
+  card.addEventListener('click', () => {
+    if (compareMode) {
+      if (compareSet.has(m.mineral_id)) {
+        compareSet.delete(m.mineral_id);
+        card.classList.remove('compare-chip', 'selected');
+      } else if (compareSet.size < 4) {
+        compareSet.add(m.mineral_id);
+        card.classList.add('compare-chip', 'selected');
+      }
+      renderCompareDrawer();
+      return;
+    }
+    const wasExpanded = card.classList.contains('expanded');
+    // Collapse all
+    document.querySelectorAll('.mineral-card.expanded').forEach(c => c.classList.remove('expanded'));
+    if (!wasExpanded) {
+      card.classList.add('expanded');
+      // Render bars on first expand
+      const barEl = card.querySelector('.comp-bars');
+      if (barEl && !barEl.hasChildNodes() && m.comp?.wt_pct_oxide) {
+        compBars(m.comp.wt_pct_oxide, barEl);
+      }
+    }
+  });
+
+  return card;
+}
+
+function renderRockCard(r) {
+  const card = document.createElement('div');
+  card.className = 'rock-card';
+  card.dataset.id = r.rock_id;
+
+  const minerals = r.typical_mineralogy || [];
+
+  card.innerHTML = `
+    <div class="rc-header">
+      <span class="rc-name">${r.name}</span>
+      <span class="rc-cat ${r.category}">${r.category}</span>
+    </div>
+    <div class="rc-sub">${r.subcategory || ''} · ${r.texture || ''}</div>
+    <div class="rc-minerals">${minerals.map(m => `<span class="rc-mineral-tag">${m}</span>`).join('')}</div>
+    <div class="rc-detail">
+      <div class="detail-grid">
+        <div class="detail-row"><span class="detail-label">Grain Size</span><span class="detail-value">${r.grain_size || '—'}</span></div>
+        <div class="detail-row"><span class="detail-label">Texture</span><span class="detail-value">${r.texture || '—'}</span></div>
+        <div class="detail-row"><span class="detail-label">Formation</span><span class="detail-value">${r.formation_process || '—'}</span></div>
+        <div class="detail-row"><span class="detail-label">Category</span><span class="detail-value">${r.subcategory || '—'}</span></div>
+      </div>
+    </div>
+  `;
+
+  card.addEventListener('click', () => {
+    const wasExpanded = card.classList.contains('expanded');
+    document.querySelectorAll('.rock-card.expanded').forEach(c => c.classList.remove('expanded'));
+    if (!wasExpanded) card.classList.add('expanded');
+  });
+
+  return card;
+}
+
+// ═══════════════════════════════════════════════════════════
+// TABS
+// ═══════════════════════════════════════════════════════════
+
+const tabs = document.querySelectorAll('.nav-tab');
+const panels = document.querySelectorAll('.panel');
+
+tabs.forEach(tab => {
+  tab.addEventListener('click', () => {
+    tabs.forEach(t => t.classList.remove('active'));
+    panels.forEach(p => p.classList.remove('active'));
+    tab.classList.add('active');
+    document.getElementById('panel-' + tab.dataset.tab).classList.add('active');
+    updateSearch();
+  });
+});
+
+function activeTab() {
+  return document.querySelector('.nav-tab.active')?.dataset.tab || 'minerals';
+}
+
+// ═══════════════════════════════════════════════════════════
+// MINERAL FILTERS
+// ═══════════════════════════════════════════════════════════
+
+const mineralGroups = [...new Set(MINERALS.map(m => {
+  const g = m.mineral_group || '';
+  return g.includes('—') ? g.split('—')[0].trim() : g;
+}))].sort();
+
+const crystalSystems = [...new Set(MINERALS.map(m => m.crystal_system))].sort();
+
+let activeMineralFilter = null;
+let activeCrystalFilter = null;
+let compareMode = false;
+const compareSet = new Set(); // mineral_ids
+
+function buildMineralFilters() {
+  const el = document.getElementById('mineralFilters');
+  el.innerHTML = '';
+
+  // Group filters
+  const allBtn = document.createElement('button');
+  allBtn.className = 'filter-btn active';
+  allBtn.textContent = 'All';
+  allBtn.addEventListener('click', () => { activeMineralFilter = null; refreshFilters(); renderMinerals(); });
+  el.appendChild(allBtn);
+
+  mineralGroups.forEach(g => {
+    const btn = document.createElement('button');
+    btn.className = 'filter-btn';
+    btn.textContent = g;
+    btn.addEventListener('click', () => { activeMineralFilter = g; refreshFilters(); renderMinerals(); });
+    el.appendChild(btn);
+  });
+
+  // Crystal system filters
+  const sep = document.createElement('span');
+  sep.style.cssText = 'width:1px;height:20px;background:var(--line);margin:0 4px;';
+  el.appendChild(sep);
+
+  crystalSystems.forEach(s => {
+    const btn = document.createElement('button');
+    btn.className = 'filter-btn';
+    btn.textContent = s;
+    btn.dataset.crystal = s;
+    btn.addEventListener('click', () => {
+      activeCrystalFilter = activeCrystalFilter === s ? null : s;
+      refreshFilters(); renderMinerals();
+    });
+    el.appendChild(btn);
+  });
+}
+
+function refreshFilters() {
+  document.querySelectorAll('#mineralFilters .filter-btn').forEach(btn => {
+    if (btn.dataset.crystal) {
+      btn.classList.toggle('active', activeCrystalFilter === btn.dataset.crystal);
+    } else {
+      const isAll = btn.textContent === 'All';
+      btn.classList.toggle('active', isAll ? !activeMineralFilter : activeMineralFilter === btn.textContent);
+    }
+  });
+}
+
+// ═══════════════════════════════════════════════════════════
+// ROCK FILTERS
+// ═══════════════════════════════════════════════════════════
+
+let activeRockFilter = null;
+
+function buildRockFilters() {
+  const el = document.getElementById('rockFilters');
+  el.innerHTML = '';
+  ['All', 'igneous', 'sedimentary', 'metamorphic'].forEach(cat => {
+    const btn = document.createElement('button');
+    btn.className = 'filter-btn' + (cat === 'All' ? ' active' : '');
+    btn.textContent = cat;
+    btn.addEventListener('click', () => {
+      activeRockFilter = cat === 'All' ? null : cat;
+      el.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      renderRocks();
+    });
+    el.appendChild(btn);
+  });
+}
+
+function buildAdvFilters() {
+  // Wire slider display values
+  const hmEl = document.getElementById('hardnessMin');
+  const dmEl = document.getElementById('densityMax');
+  const lEl  = document.getElementById('lusterFilter');
+
+  if (hmEl) {
+    hmEl.addEventListener('input', () => {
+      document.getElementById('hardnessVal').textContent = hmEl.value;
+      renderMinerals();
+    });
+  }
+  if (dmEl) {
+    dmEl.addEventListener('input', () => {
+      document.getElementById('densityVal').textContent = parseFloat(dmEl.value).toFixed(1);
+      renderMinerals();
+    });
+  }
+  if (lEl) lEl.addEventListener('change', () => renderMinerals());
+
+  // Build element pills
+  const commonElems = ['Si','Al','Fe','Mg','Ca','Na','K','Ti','O','Zr','Be','Mn','S','F','Cl','C','P','B'];
+  const pillsEl = document.getElementById('elemPills');
+  if (pillsEl) {
+    commonElems.forEach(sym => {
+      const pill = document.createElement('button');
+      pill.className = 'elem-pill';
+      pill.dataset.elem = sym;
+      pill.textContent = sym;
+      const hexCol = '#' + (ELEM_COLOR[sym] || 0x888888).toString(16).padStart(6,'0');
+      pill.style.borderColor = hexCol;
+      pill.style.color = hexCol;
+      pill.addEventListener('click', () => {
+        pill.classList.toggle('active');
+        renderMinerals();
+      });
+      pillsEl.appendChild(pill);
+    });
+  }
+
+  // Compare toggle button
+  const cmpBtn = document.getElementById('cmpToggle');
+  if (cmpBtn) {
+    cmpBtn.addEventListener('click', () => {
+      compareMode = !compareMode;
+      cmpBtn.textContent = compareMode ? '✕ Exit compare' : '⊞ Compare mode';
+      cmpBtn.style.borderColor = compareMode ? 'var(--accent)' : '';
+      if (!compareMode) {
+        compareSet.clear();
+        document.querySelectorAll('.mineral-card.selected').forEach(c => c.classList.remove('compare-chip','selected'));
+        document.getElementById('compareDrawer').innerHTML = '';
+      }
+    });
+  }
+}
+
+function renderCompareDrawer() {
+  const drawer = document.getElementById('compareDrawer');
+  if (!drawer) return;
+  if (compareSet.size === 0) { drawer.innerHTML = ''; return; }
+
+  const minerals = [...compareSet].map(id => MINERALS.find(m => m.mineral_id === id)).filter(Boolean);
+  const fields = [
+    {label:'Formula',   fn: m => m.ideal_formula},
+    {label:'Hardness',  fn: m => hardnessStr(m.mohs_hardness_min, m.mohs_hardness_max)},
+    {label:'Density',   fn: m => densityStr(m.density_min, m.density_max)},
+    {label:'System',    fn: m => m.crystal_system},
+    {label:'Luster',    fn: m => m.luster || '—'},
+    {label:'Streak',    fn: m => m.streak || '—'},
+    {label:'Cleavage',  fn: m => m.cleavage || '—'},
+    {label:'Space Grp', fn: m => m.space_group || '—'},
+    {label:'Glaze role',fn: m => GLAZE_ROLE[m.mineral_id]?.chip || '—'},
+  ];
+
+  let html = `<div class="cmp-grid" style="grid-template-columns: 90px repeat(${minerals.length}, 1fr)">`;
+  html += `<div class="cmp-cell cmp-header">Property</div>`;
+  minerals.forEach(m => {
+    html += `<div class="cmp-cell cmp-header">${m.name}</div>`;
+  });
+  fields.forEach(f => {
+    html += `<div class="cmp-cell cmp-label">${f.label}</div>`;
+    minerals.forEach(m => {
+      html += `<div class="cmp-cell">${f.fn(m)}</div>`;
+    });
+  });
+  html += `</div>`;
+  drawer.innerHTML = html;
+  drawer.classList.add('open');
+}
+
+// ═══════════════════════════════════════════════════════════
+// SEARCH + RENDER
+// ═══════════════════════════════════════════════════════════
+
+const searchInput = document.getElementById('search');
+const searchCount = document.getElementById('searchCount');
+let searchQuery = '';
+
+searchInput.addEventListener('input', () => {
+  searchQuery = searchInput.value.trim().toLowerCase();
+  const tab = activeTab();
+  if (tab === 'minerals') renderMinerals();
+  else if (tab === 'rocks') renderRocks();
+  else if (tab === 'specimens') renderSpecimens();
+  updateSearch();
+});
+
+function matchMineral(m) {
+  if (!searchQuery) return true;
+  const hay = [m.name, m.ideal_formula, m.mineral_group, m.crystal_system, m.environment, m.streak, m.luster, m.habit, ...(m.color_range || [])].join(' ').toLowerCase();
+  return hay.includes(searchQuery);
+}
+
+function matchRock(r) {
+  if (!searchQuery) return true;
+  const hay = [r.name, r.category, r.subcategory, r.texture, r.formation_process, ...(r.typical_mineralogy || [])].join(' ').toLowerCase();
+  return hay.includes(searchQuery);
+}
+
+function filterMinerals() {
+  const hMin = parseFloat(document.getElementById('hardnessMin')?.value || 1);
+  const dMax = parseFloat(document.getElementById('densityMax')?.value || 12);
+  const lust  = (document.getElementById('lusterFilter')?.value || '').toLowerCase();
+  const activeElems = [...document.querySelectorAll('.elem-pill.active')].map(p => p.dataset.elem);
+
+  return MINERALS.filter(m => {
+    if (!matchMineral(m)) return false;
+    if (activeMineralFilter) {
+      const g = (m.mineral_group || '').includes('—') ? m.mineral_group.split('—')[0].trim() : m.mineral_group;
+      if (g !== activeMineralFilter) return false;
+    }
+    if (activeCrystalFilter && m.crystal_system !== activeCrystalFilter) return false;
+    // Hardness filter
+    const mH = m.mohs_hardness_max ?? m.mohs_hardness_min ?? 10;
+    if (mH < hMin) return false;
+    // Density filter
+    const mD = m.density_min ?? m.density_max ?? 0;
+    if (mD > dMax) return false;
+    // Luster filter
+    if (lust && m.luster && !m.luster.toLowerCase().includes(lust)) return false;
+    // Element pills
+    if (activeElems.length > 0) {
+      const formula = (m.ideal_formula || '').replace(/[^A-Za-z]/g, ' ');
+      const elems = formula.match(/[A-Z][a-z]?/g) || [];
+      if (!activeElems.every(e => elems.includes(e))) return false;
+    }
+    return true;
+  });
+}
+
+function filterRocks() {
+  return ROCKS.filter(r => {
+    if (!matchRock(r)) return false;
+    if (activeRockFilter && r.category !== activeRockFilter) return false;
+    return true;
+  });
+}
+
+function renderMinerals() {
+  const grid = document.getElementById('mineralGrid');
+  grid.innerHTML = '';
+  const filtered = filterMinerals();
+  filtered.forEach(m => grid.appendChild(renderMineralCard(m)));
+  updateSearch();
+}
+
+function renderRocks() {
+  const grid = document.getElementById('rockGrid');
+  grid.innerHTML = '';
+  const filtered = filterRocks();
+  filtered.forEach(r => grid.appendChild(renderRockCard(r)));
+  updateSearch();
+}
+
+function updateSearch() {
+  const tab = activeTab();
+  if (tab === 'minerals') {
+    const n = filterMinerals().length;
+    searchCount.textContent = searchQuery ? `${n} of ${MINERALS.length} minerals` : `${MINERALS.length} minerals`;
+  } else if (tab === 'rocks') {
+    const n = filterRocks().length;
+    searchCount.textContent = searchQuery ? `${n} of ${ROCKS.length} rocks` : `${ROCKS.length} rocks`;
+  } else if (tab === 'specimens') {
+    if (specimensLoaded) {
+      const n = filterSpecimens().length;
+      searchCount.textContent = searchQuery ? `${n} of ${SPECIMENS_DATA.length} specimens` : `${SPECIMENS_DATA.length} specimens`;
+    } else {
+      searchCount.textContent = '';
+    }
+  } else if (tab === 'gallery') {
+    searchCount.textContent = `${MINERALS.length} minerals`;
+  } else {
+    searchCount.textContent = '';
+  }
+}
+
+// ═══════════════════════════════════════════════════════════
+// CHEMISTRY LAB
+// ═══════════════════════════════════════════════════════════
+
+const chemInput = document.getElementById('chemInput');
+const chemResult = document.getElementById('chemResult');
+const presets = [
+  { label: 'SiO₂', formula: 'SiO2' },
+  { label: 'CaCO₃', formula: 'CaCO3' },
+  { label: 'KAlSi₃O₈', formula: 'KAlSi3O8' },
+  { label: 'NaCl', formula: 'NaCl' },
+  { label: 'Fe₂O₃', formula: 'Fe2O3' },
+  { label: 'Al₂Si₂O₅(OH)₄', formula: 'Al2Si2O5(OH)4' },
+  { label: 'CaSO₄·2H₂O', formula: 'CaSO4.2H2O' },
+  { label: 'Mg₃Si₄O₁₀(OH)₂', formula: 'Mg3Si4O10(OH)2' },
+];
+
+function buildPresets() {
+  const el = document.getElementById('chemPresets');
+  presets.forEach(p => {
+    const btn = document.createElement('button');
+    btn.className = 'chem-preset';
+    btn.textContent = p.label;
+    btn.addEventListener('click', () => { chemInput.value = p.formula; runParse(); });
+    el.appendChild(btn);
+  });
+}
+
+function runParse() {
+  const raw = chemInput.value.trim();
+  if (!raw) return;
+
+  const elems = parseFormula(raw);
+  const mm = molarMass(elems);
+  const wtPct = elementWtPct(elems);
+
+  if (mm === 0) {
+    chemResult.classList.remove('visible');
+    return;
+  }
+
+  document.getElementById('chemFormula').textContent = raw;
+  document.getElementById('chemMass').textContent = `Molar mass: ${mm.toFixed(4)} g/mol`;
+
+  // Element bars
+  const elemEl = document.getElementById('chemElements');
+  const elemEntries = Object.entries(wtPct).sort((a,b) => b[1] - a[1]);
+  const maxE = Math.max(...elemEntries.map(e => e[1]));
+  elemEl.innerHTML = elemEntries.map(([sym, pct]) => {
+    const w = (pct / maxE) * 100;
+    return `<div class="comp-bar-wrap">
+      <span class="comp-bar-label">${sym}</span>
+      <div class="comp-bar-track"><div class="comp-bar-fill" style="width:${w}%;background:var(--accent)"></div></div>
+      <span class="comp-bar-pct">${pct.toFixed(1)}%</span>
+    </div>`;
+  }).join('');
+
+  // Try to find matching mineral for oxide data
+  const match = MINERALS.find(m => {
+    const mf = (m.ideal_formula || '').replace(/[₀-₉]/g, c => '₀₁₂₃₄₅₆₇₈₉'.indexOf(c));
+    return m.name.toLowerCase() === raw.toLowerCase();
+  });
+
+  const oxEl = document.getElementById('chemOxides');
+  if (match?.comp?.wt_pct_oxide) {
+    compBars(match.comp.wt_pct_oxide, oxEl);
+  } else {
+    oxEl.innerHTML = '<span style="color:var(--muted);font-size:12px">Oxide breakdown available for minerals in the database</span>';
+  }
+
+  chemResult.classList.add('visible');
+}
+
+document.getElementById('chemParse').addEventListener('click', runParse);
+chemInput.addEventListener('keydown', e => { if (e.key === 'Enter') runParse(); });
+
+// ═══════════════════════════════════════════════════════════
+// SPECIMENS — API-backed
+// ═══════════════════════════════════════════════════════════
+
+const API = 'http://localhost:8801';
+let SPECIMENS_DATA = [];
+let specimensLoaded = false;
+let activeSpecimenFilter = null;
+
+// Build mineral_id → {name, formula} lookup from embedded data
+const MINERAL_MAP = {};
+MINERALS.forEach(m => { MINERAL_MAP[m.mineral_id] = m; });
+
+function confidenceClass(c) {
+  if (c >= 0.9) return 'high';
+  if (c >= 0.7) return 'med';
+  return 'low';
+}
+function confidenceLabel(c) {
+  if (c >= 0.9) return `${Math.round(c*100)}% conf`;
+  if (c >= 0.7) return `${Math.round(c*100)}% conf`;
+  return `${Math.round(c*100)}% conf`;
+}
+
+function specimenColorChips(colors) {
+  if (!colors || !colors.length) return '';
+  return colors.map(c => {
+    const hex = COLOR_MAP[c.toLowerCase()] || '#888';
+    return `<span class="mc-color-chip" style="background:${hex}" title="${c}"></span>`;
+  }).join('');
+}
+
+function renderSpecimenCard(s) {
+  const card = document.createElement('div');
+  card.className = 'spec-card';
+  card.dataset.id = s.specimen_id;
+
+  const mineral = s.mineral_id ? MINERAL_MAP[s.mineral_id] : null;
+  const mineralLine = mineral
+    ? `<div class="sc-mineral">${mineral.name} · <span style="color:var(--accent)">${mineral.ideal_formula}</span></div>`
+    : (s.rock_id ? `<div class="sc-mineral">Rock specimen</div>` : '<div class="sc-mineral" style="color:var(--muted)">Unidentified</div>');
+
+  const colors = Array.isArray(s.color) ? s.color : (s.color ? JSON.parse(s.color) : []);
+  const assoc = Array.isArray(s.associated_species) ? s.associated_species : (s.associated_species ? JSON.parse(s.associated_species) : []);
+
+  const confC = confidenceClass(s.confidence || 0.5);
+
+  // Props row
+  const props = [];
+  if (s.hardness_mohs != null) props.push(`Hardness <strong>${s.hardness_mohs}</strong>`);
+  if (s.density_g_cm3 != null) props.push(`Density <strong>${s.density_g_cm3} g/cm³</strong>`);
+  if (s.mass_g != null) props.push(`Mass <strong>${s.mass_g} g</strong>`);
+  if (s.dimensions) props.push(`Size <strong>${s.dimensions}</strong>`);
+
+  // Reaction badges
+  const badges = [];
+  if (s.uv_reaction && s.uv_reaction !== 'none') badges.push(`<span class="sc-badge uv">UV: ${s.uv_reaction}</span>`);
+  if (s.magnetic && s.magnetic !== 'no') badges.push(`<span class="sc-badge mag">mag: ${s.magnetic}</span>`);
+  if (s.acid_reaction && s.acid_reaction !== 'none') badges.push(`<span class="sc-badge acid">acid: ${s.acid_reaction}</span>`);
+
+  card.innerHTML = `
+    <div class="sc-header">
+      <span class="sc-name">${s.label_name}</span>
+      <span class="sc-confidence ${confC}">${confidenceLabel(s.confidence || 0.5)}</span>
+    </div>
+    ${mineralLine}
+    ${colors.length ? `<div class="mc-colors" style="margin-bottom:8px">${specimenColorChips(colors)}</div>` : ''}
+    <div class="sc-props">${props.map(p => `<span class="sc-prop">${p}</span>`).join('')}</div>
+    ${s.notes ? `<div class="sc-notes" title="${s.notes}">${s.notes}</div>` : ''}
+    <div class="sc-detail">
+      <div class="detail-grid sc-detail">
+        <div class="detail-row"><span class="detail-label">Luster</span><span class="detail-value">${s.luster || '—'}</span></div>
+        <div class="detail-row"><span class="detail-label">Streak</span><span class="detail-value">${s.streak || '—'}</span></div>
+        <div class="detail-row"><span class="detail-label">Cleavage</span><span class="detail-value">${s.cleavage || '—'}</span></div>
+        <div class="detail-row"><span class="detail-label">Fracture</span><span class="detail-value">${s.fracture || '—'}</span></div>
+        <div class="detail-row"><span class="detail-label">Crystal System</span><span class="detail-value">${mineral?.crystal_system || '—'}</span></div>
+        <div class="detail-row"><span class="detail-label">Collector</span><span class="detail-value">${s.collector || '—'}</span></div>
+        <div class="detail-row"><span class="detail-label">Specimen ID</span><span class="detail-value" style="font-size:11px;font-family:'IBM Plex Mono',monospace">${s.specimen_id}</span></div>
+        <div class="detail-row"><span class="detail-label">Added</span><span class="detail-value">${s.created_at ? s.created_at.split(' ')[0] : '—'}</span></div>
+      </div>
+      ${assoc.length ? `<div style="margin-top:10px"><div style="font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--muted);margin-bottom:6px">ASSOCIATED SPECIES</div><div class="rc-minerals">${assoc.map(a=>`<span class="rc-mineral-tag">${a}</span>`).join('')}</div></div>` : ''}
+      ${badges.length ? `<div style="margin-top:10px">${badges.join('')}</div>` : ''}
+      ${s.notes ? `<div style="margin-top:12px;font-size:13px;color:var(--muted);line-height:1.5">📍 ${s.notes}</div>` : ''}
+      <button class="btn-del" data-id="${s.specimen_id}">Delete specimen</button>
+    </div>
+  `;
+
+  card.addEventListener('click', e => {
+    if (e.target.classList.contains('btn-del')) return;
+    const wasExpanded = card.classList.contains('expanded');
+    document.querySelectorAll('.spec-card.expanded').forEach(c => c.classList.remove('expanded'));
+    if (!wasExpanded) card.classList.add('expanded');
+  });
+
+  card.querySelector('.btn-del').addEventListener('click', async e => {
+    e.stopPropagation();
+    if (!confirm(`Delete "${s.label_name}"?`)) return;
+    try {
+      const r = await fetch(`${API}/api/specimens/${s.specimen_id}`, { method: 'DELETE' });
+      if (r.ok) { await loadSpecimens(); }
+      else { alert('Delete failed: ' + r.status); }
+    } catch(err) { alert('API offline — cannot delete.'); }
+  });
+
+  return card;
+}
+
+function filterSpecimens() {
+  const q = searchQuery;
+  return SPECIMENS_DATA.filter(s => {
+    if (activeSpecimenFilter && s.mineral_id !== activeSpecimenFilter) return false;
+    if (!q) return true;
+    const mineral = s.mineral_id ? MINERAL_MAP[s.mineral_id] : null;
+    const hay = [
+      s.label_name, s.notes, s.collector, s.luster, s.streak,
+      mineral?.name, mineral?.mineral_group
+    ].filter(Boolean).join(' ').toLowerCase();
+    return hay.includes(q);
+  });
+}
+
+function renderSpecimens() {
+  const grid = document.getElementById('specimenGrid');
+  if (!specimensLoaded) {
+    grid.innerHTML = '<div class="spec-empty">Loading specimens…</div>';
+    return;
+  }
+  const filtered = filterSpecimens();
+  if (!filtered.length) {
+    grid.innerHTML = '<div class="spec-empty">No specimens found.</div>';
+    return;
+  }
+  grid.innerHTML = '';
+  filtered.forEach(s => grid.appendChild(renderSpecimenCard(s)));
+  updateSearch();
+}
+
+async function loadSpecimens() {
+  const statusEl = document.getElementById('apiStatus');
+  statusEl.textContent = 'connecting…';
+  statusEl.className = 'api-status loading';
+  try {
+    const r = await fetch(`${API}/api/specimens?limit=200`);
+    if (!r.ok) throw new Error(r.status);
+    SPECIMENS_DATA = await r.json();
+    specimensLoaded = true;
+    statusEl.textContent = `API online · ${SPECIMENS_DATA.length} specimens`;
+    statusEl.className = 'api-status online';
+    buildSpecimenFilters();
+    renderSpecimens();
+  } catch(err) {
+    specimensLoaded = true;
+    statusEl.textContent = 'API offline — start server on :8801';
+    statusEl.className = 'api-status offline';
+    document.getElementById('specimenGrid').innerHTML =
+      '<div class="spec-empty">Server not running.<br><code style="font-size:12px">python server.py</code></div>';
+  }
+}
+
+function buildSpecimenFilters() {
+  const el = document.getElementById('specimenFilters');
+  el.innerHTML = '';
+  const allBtn = document.createElement('button');
+  allBtn.className = 'filter-btn active'; allBtn.textContent = 'All';
+  allBtn.addEventListener('click', () => { activeSpecimenFilter = null; refreshSpecimenFilters(); renderSpecimens(); });
+  el.appendChild(allBtn);
+
+  // Unique minerals present in specimens
+  const mineralIds = [...new Set(SPECIMENS_DATA.map(s => s.mineral_id).filter(Boolean))];
+  mineralIds.sort((a,b) => (MINERAL_MAP[a]?.name||'').localeCompare(MINERAL_MAP[b]?.name||''));
+  mineralIds.forEach(mid => {
+    const btn = document.createElement('button');
+    btn.className = 'filter-btn'; btn.textContent = MINERAL_MAP[mid]?.name || mid;
+    btn.dataset.mineralId = mid;
+    btn.addEventListener('click', () => { activeSpecimenFilter = mid; refreshSpecimenFilters(); renderSpecimens(); });
+    el.appendChild(btn);
+  });
+}
+
+function refreshSpecimenFilters() {
+  document.querySelectorAll('#specimenFilters .filter-btn').forEach(btn => {
+    if (btn.dataset.mineralId) {
+      btn.classList.toggle('active', activeSpecimenFilter === btn.dataset.mineralId);
+    } else {
+      btn.classList.toggle('active', !activeSpecimenFilter);
+    }
+  });
+}
+
+// Populate mineral select in modal
+function populateMineralSelect() {
+  const sel = document.getElementById('formMineralSelect');
+  const sorted = [...MINERALS].sort((a,b) => a.name.localeCompare(b.name));
+  sorted.forEach(m => {
+    const o = document.createElement('option');
+    o.value = m.mineral_id; o.textContent = m.name;
+    sel.appendChild(o);
+  });
+}
+
+// Add Specimen modal
+document.getElementById('btnAddSpecimen').addEventListener('click', () => {
+  document.getElementById('addModal').classList.add('open');
+});
+document.getElementById('btnModalCancel').addEventListener('click', () => {
+  document.getElementById('addModal').classList.remove('open');
+  document.getElementById('specimenForm').reset();
+});
+document.getElementById('addModal').addEventListener('click', e => {
+  if (e.target === document.getElementById('addModal')) {
+    document.getElementById('addModal').classList.remove('open');
+  }
+});
+document.getElementById('specimenForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const fd = new FormData(e.target);
+  const data = {};
+  fd.forEach((v, k) => { if (v !== '') data[k] = v; });
+  // Parse color as array
+  if (data.color) data.color = data.color.split(',').map(s => s.trim()).filter(Boolean);
+  // Parse numerics
+  if (data.mass_g) data.mass_g = parseFloat(data.mass_g);
+  if (data.hardness_mohs) data.hardness_mohs = parseFloat(data.hardness_mohs);
+  if (data.density_g_cm3) data.density_g_cm3 = parseFloat(data.density_g_cm3);
+  if (data.confidence) data.confidence = parseFloat(data.confidence);
+  try {
+    const r = await fetch(`${API}/api/specimens`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data)
+    });
+    if (!r.ok) { alert('Save failed: ' + (await r.text())); return; }
+    document.getElementById('addModal').classList.remove('open');
+    e.target.reset();
+    await loadSpecimens();
+  } catch(err) {
+    alert('API offline — cannot save. Start server on :8801');
+  }
+});
+
+// ═══════════════════════════════════════════════════════════
+// 3D GALLERY — Three.js unit cell viewer
+// ═══════════════════════════════════════════════════════════
+
+// CPK-inspired element colors
+const ELEM_COLOR = {
+  O:  0xd94040, Si: 0xf0c040, Ca: 0x40c8c8, Fe: 0xe06020,
+  Al: 0xa060e0, Mg: 0x40b060, K:  0xa040b0, Na: 0x4070e0,
+  C:  0x606060, S:  0xd0c820, F:  0x80e080, Cl: 0x50c050,
+  H:  0xeeeeee, P:  0xf09030, N:  0x4040d0, Ti: 0x7090b0,
+  Mn: 0xb04080, Zn: 0x7090a0, Cu: 0xc87020, Ni: 0x60a060,
+  Zr: 0x94e2e2, Be: 0xc2c2c2, B:  0xffb5b5,
+};
+function elemColor(sym) { return ELEM_COLOR[sym] || 0x999999; }
+
+// Element radii (scaled, Å × 0.18 for scene units)
+const ELEM_RADIUS = {
+  O: 0.26, Si: 0.20, Ca: 0.32, Fe: 0.22, Al: 0.22,
+  Mg: 0.26, K: 0.40, Na: 0.32, C: 0.20, S: 0.28,
+  F: 0.22, Cl: 0.30, H: 0.12, P: 0.24, Mn: 0.24,
+  Ti: 0.26, Zr: 0.36, Be: 0.14, B: 0.14,
+};
+function elemRadius(sym) { return ELEM_RADIUS[sym] || 0.22; }
+
+// ── Bond cutoff distances (Å, scene units) ─────────────────
+const BOND_CUTOFF = {
+  'Si-O':1.9,'Al-O':2.0,'Ti-O':2.2,'Fe-O':2.3,'Mg-O':2.2,
+  'Ca-O':2.6,'Na-O':2.6,'K-O':3.0,'Na-Cl':3.2,'Ca-F':2.8,
+  'Zr-O':2.4,'Be-O':1.8,'B-O':1.5,'P-O':1.7,'C-O':1.3,
+  'S-O':1.6,'Fe-S':2.3,'Fe-Fe':2.6,'Ca-S':2.9,'Mg-S':2.6,
+};
+const BOND_CUTOFF_DEFAULT = 2.4;
+
+function bondCutoff(symA, symB) {
+  return BOND_CUTOFF[`${symA}-${symB}`] || BOND_CUTOFF[`${symB}-${symA}`] || BOND_CUTOFF_DEFAULT;
+}
+
+// Polyhedral center colors (center atom → color)
+const POLY_COLOR = {
+  Si:0xf0c040, Al:0x9060c0, Ti:0x4090e0, Fe:0xe06020,
+  Mg:0x50c060, Ca:0x808080, Zr:0x40d0d0, Be:0xc0d080, B:0xff8080,
+};
+
+// Extended atom data for popup
+const ATOM_DATA = {
+  O:{Z:8,name:'Oxygen',ox:'-2',cn:4,r:1.40,en:3.44},
+  Si:{Z:14,name:'Silicon',ox:'+4',cn:4,r:0.26,en:1.90},
+  Al:{Z:13,name:'Aluminum',ox:'+3',cn:6,r:0.535,en:1.61},
+  Fe:{Z:26,name:'Iron',ox:'+2/+3',cn:6,r:0.645,en:1.83},
+  Ca:{Z:20,name:'Calcium',ox:'+2',cn:8,r:1.00,en:1.00},
+  Mg:{Z:12,name:'Magnesium',ox:'+2',cn:6,r:0.72,en:1.31},
+  Na:{Z:11,name:'Sodium',ox:'+1',cn:6,r:1.02,en:0.93},
+  K:{Z:19,name:'Potassium',ox:'+1',cn:12,r:1.38,en:0.82},
+  Ti:{Z:22,name:'Titanium',ox:'+4',cn:6,r:0.605,en:1.54},
+  Zr:{Z:40,name:'Zirconium',ox:'+4',cn:8,r:0.84,en:1.33},
+  Be:{Z:4,name:'Beryllium',ox:'+2',cn:4,r:0.27,en:1.57},
+  Mn:{Z:25,name:'Manganese',ox:'+2',cn:6,r:0.83,en:1.55},
+  F:{Z:9,name:'Fluorine',ox:'-1',cn:4,r:1.33,en:3.98},
+  Cl:{Z:17,name:'Chlorine',ox:'-1',cn:6,r:1.81,en:3.16},
+  S:{Z:16,name:'Sulfur',ox:'-2',cn:6,r:1.84,en:2.58},
+  B:{Z:5,name:'Boron',ox:'+3',cn:3,r:0.11,en:2.04},
+  C:{Z:6,name:'Carbon',ox:'+4',cn:3,r:0.15,en:2.55},
+  P:{Z:15,name:'Phosphorus',ox:'+5',cn:4,r:0.38,en:2.19},
+  H:{Z:1,name:'Hydrogen',ox:'+1',cn:1,r:1.10,en:2.20},
+};
+
+// Oxide molecular weights (for UMF/ceramics bridge)
+const OXIDE_MW = {
+  SiO2:60.09, Al2O3:101.96, TiO2:79.87, Fe2O3:159.69, FeO:71.85,
+  MgO:40.30, CaO:56.08, BaO:153.33, SrO:103.62, ZnO:81.38,
+  Na2O:61.98, K2O:94.20, Li2O:29.88, MnO:70.94, P2O5:141.94,
+  B2O3:69.62, ZrO2:123.22, NiO:74.69, CuO:79.55, CoO:74.93,
+};
+
+// Ceramics / glaze roles for bridge chip
+const GLAZE_ROLE = {
+  'MIN-QUARTZ':{role:'glass-former',chip:'glass',note:'Primary SiO₂; raises MP, increases hardness'},
+  'MIN-FELDSPAR-ORTH':{role:'flux+glass',chip:'flux/glass',note:'K₂O flux + SiO₂/Al₂O₃; backbone of cone 6–10 glazes'},
+  'MIN-FELDSPAR-PLAG':{role:'flux+glass',chip:'flux/glass',note:'Na₂O/CaO flux + SiO₂/Al₂O₃; plagioclase'},
+  'MIN-KAOLINITE':{role:'stabilizer',chip:'Al source',note:'Al₂O₃ + SiO₂; suspends glaze, increases viscosity'},
+  'MIN-TALC':{role:'flux',chip:'flux',note:'MgO flux in low-fire; refractory at cone 6+'},
+  'MIN-CALCITE':{role:'flux',chip:'flux',note:'CaO flux; hardens glaze melt above 1050°C'},
+  'MIN-DOLOMITE':{role:'flux',chip:'flux',note:'CaO+MgO dual flux; matte surface at higher amounts'},
+  'MIN-WOLLASTONITE':{role:'flux+glass',chip:'flux/glass',note:'CaO+SiO₂ in one; reduces crazing'},
+  'MIN-OLIVINE':{role:'refractory',chip:'refractory',note:'High Mg; used in kiln wash and body grog'},
+  'MIN-SPINEL':{role:'opacifier',chip:'opacifier',note:'MgAl₂O₄; base of cobalt blue, chrome green spinels'},
+  'MIN-CORUNDUM':{role:'refractory',chip:'refractory',note:'Al₂O₃; kiln furniture, high-temp refractories'},
+  'MIN-RUTILE':{role:'colorant',chip:'colorant',note:'TiO₂; mottled texture, amber/blue with other colorants'},
+  'MIN-APATITE':{role:'opacifier',chip:'opacifier',note:'Phosphate opacifier; bone ash, milky whites'},
+  'MIN-ENSTATITE':{role:'refractory',chip:'refractory',note:'MgSiO₃; crystallizes in matte glazes (MgO-rich)'},
+};
+
+// P-T metamorphic facies polygons [T °C, P GPa]
+const PT_FACIES = [
+  {name:'Zeolite',      color:'#1a4a2a', poly:[[0,0],[300,0],[300,0.28],[0,0.28]]},
+  {name:'Prehnite-Pump',color:'#1a3a3a', poly:[[0,0.28],[300,0.28],[300,0.5],[0,0.5]]},
+  {name:'Blueschist',   color:'#1a2a4a', poly:[[0,0.5],[300,0.5],[300,1.2],[0,1.2]]},
+  {name:'Greenschist',  color:'#1a3a25', poly:[[300,0.5],[500,0.5],[500,0.8],[300,0.8]]},
+  {name:'Amphibolite',  color:'#3a3a1a', poly:[[500,0.5],[700,0.5],[700,1.0],[500,1.0]]},
+  {name:'Granulite',    color:'#3a2a1a', poly:[[650,0.5],[900,0.5],[900,1.2],[650,1.2]]},
+  {name:'Eclogite',     color:'#2a1a4a', poly:[[0,1.2],[400,1.2],[400,3.0],[0,3.0]]},
+  {name:'Hornfels',     color:'#4a1a1a', poly:[[500,0],[900,0],[900,0.5],[500,0.5]]},
+];
+
+// Mineral P-T stability ranges [Tmin,Tmax°C, Pmin,Pmax GPa]
+const PT_STABILITY = {
+  'MIN-QUARTZ':        {T:[0,870],   P:[0,1.0],  note:'Stable up to 870°C (α→β transition), all crustal P'},
+  'MIN-CALCITE':       {T:[0,800],   P:[0,1.0],  note:'Stable at surface; decomposes ~800°C'},
+  'MIN-DOLOMITE':      {T:[0,750],   P:[0,1.0],  note:'Sedimentary; breaks down before calcite'},
+  'MIN-KAOLINITE':     {T:[0,550],   P:[0,0.3],  note:'Surface/burial diagenesis; dehydrates at ~550°C'},
+  'MIN-MUSCOVITE':     {T:[300,700], P:[0.1,1.2],note:'Greenschist to amphibolite facies'},
+  'MIN-BIOTITE':       {T:[400,800], P:[0.1,1.5],note:'Amphibolite to granulite facies'},
+  'MIN-HORNBLENDE':    {T:[450,900], P:[0.2,1.5],note:'Amphibolite facies; dehydrates at high T'},
+  'MIN-GARNET-ALM':    {T:[500,900], P:[0.3,3.0],note:'Mid-greenschist to eclogite facies'},
+  'MIN-GARNET-PYR':    {T:[700,1400],P:[1.0,5.0],note:'Mantle peridotite; high P indicator'},
+  'MIN-OLIVINE':       {T:[700,1700],P:[0.0,2.0],note:'Igneous/mantle; stable at high T, transforms >~15 GPa'},
+  'MIN-PYROXENE-AUG':  {T:[600,1300],P:[0.0,2.0],note:'Igneous and high-grade metamorphic'},
+  'MIN-FELDSPAR-ORTH': {T:[300,1150],P:[0.0,0.8],note:'Igneous/metamorphic; melts ~1150°C at low P'},
+  'MIN-FELDSPAR-PLAG': {T:[300,1200],P:[0.0,1.0],note:'Wide igneous stability field'},
+  'MIN-TALC':          {T:[0,800],   P:[0.1,1.5],note:'Blueschist to greenschist; hydrated Mg-silicate'},
+  'MIN-CHLORITE':      {T:[0,600],   P:[0.0,1.2],note:'Low-T metamorphism; decomposes ~600°C'},
+  'MIN-EPIDOTE':       {T:[250,600], P:[0.1,1.2],note:'Greenschist to blueschist facies'},
+  'MIN-CORUNDUM':      {T:[600,2050],P:[0.0,3.0],note:'High-T metamorphic and igneous; very refractory'},
+  'MIN-SPINEL':        {T:[600,1900],P:[0.0,2.0],note:'High-T metamorphic; forms when Al₂O₃ activity high'},
+  'MIN-MAGNETITE':     {T:[0,580],   P:[0.0,2.0],note:'Stable below Curie point; reduces to hematite'},
+  'MIN-HEMATITE':      {T:[0,1560],  P:[0.0,1.0],note:'Oxidizing conditions; wide range'},
+  'MIN-PYRITE':        {T:[0,742],   P:[0.0,0.5],note:'Hydrothermal/diagenetic; decomposes at high T'},
+  'MIN-GYPSUM':        {T:[0,120],   P:[0.0,0.1],note:'Surface/evaporite; dehydrates to anhydrite at ~120°C'},
+  'MIN-ANHYDRITE':     {T:[40,1200], P:[0.0,1.0],note:'Evaporite > 120°C; rehydrates at low T'},
+  'MIN-WOLLASTONITE':  {T:[400,1200],P:[0.0,1.0],note:'Contact/regional metamorphism of limestone'},
+  'MIN-ENSTATITE':     {T:[600,1600],P:[0.0,2.0],note:'Pyroxene; stable over wide high-T range'},
+  'MIN-ZIRCON':        {T:[0,1600],  P:[0.0,6.0],note:'Extremely refractory; used as geochronometer'},
+  'MIN-RUTILE':        {T:[0,1800],  P:[0.0,5.0],note:'High-P TiO₂ phase; eclogite indicator'},
+  'MIN-STAUROLITE':    {T:[500,700], P:[0.2,0.8],note:'Mid-grade amphibolite facies index mineral'},
+  'MIN-CHRYSOTILE':    {T:[0,500],   P:[0.0,0.5],note:'Serpentinite; hydrothermal/low-T metamorphic'},
+};
+
+// Paragenesis edges
+const PARAGENESIS_EDGES = [
+  {a:'MIN-QUARTZ',b:'MIN-FELDSPAR-ORTH',w:5,env:'igneous'},
+  {a:'MIN-QUARTZ',b:'MIN-FELDSPAR-PLAG',w:5,env:'igneous'},
+  {a:'MIN-QUARTZ',b:'MIN-MUSCOVITE',w:4,env:'igneous'},
+  {a:'MIN-QUARTZ',b:'MIN-BIOTITE',w:4,env:'igneous'},
+  {a:'MIN-QUARTZ',b:'MIN-HORNBLENDE',w:3,env:'igneous'},
+  {a:'MIN-QUARTZ',b:'MIN-GARNET-ALM',w:4,env:'metamorphic'},
+  {a:'MIN-QUARTZ',b:'MIN-KAOLINITE',w:3,env:'sedimentary'},
+  {a:'MIN-QUARTZ',b:'MIN-CALCITE',w:3,env:'sedimentary'},
+  {a:'MIN-FELDSPAR-ORTH',b:'MIN-MUSCOVITE',w:4,env:'igneous'},
+  {a:'MIN-FELDSPAR-ORTH',b:'MIN-BIOTITE',w:4,env:'igneous'},
+  {a:'MIN-FELDSPAR-PLAG',b:'MIN-AUGITE',w:5,env:'igneous'},
+  {a:'MIN-FELDSPAR-PLAG',b:'MIN-HORNBLENDE',w:4,env:'igneous'},
+  {a:'MIN-FELDSPAR-PLAG',b:'MIN-OLIVINE',w:4,env:'igneous'},
+  {a:'MIN-OLIVINE',b:'MIN-PYROXENE-AUG',w:4,env:'igneous'},
+  {a:'MIN-OLIVINE',b:'MIN-MAGNETITE',w:3,env:'igneous'},
+  {a:'MIN-PYROXENE-AUG',b:'MIN-HORNBLENDE',w:3,env:'metamorphic'},
+  {a:'MIN-PYROXENE-AUG',b:'MIN-MAGNETITE',w:3,env:'igneous'},
+  {a:'MIN-BIOTITE',b:'MIN-MUSCOVITE',w:4,env:'igneous'},
+  {a:'MIN-BIOTITE',b:'MIN-GARNET-ALM',w:4,env:'metamorphic'},
+  {a:'MIN-MUSCOVITE',b:'MIN-KAOLINITE',w:3,env:'sedimentary'},
+  {a:'MIN-CALCITE',b:'MIN-DOLOMITE',w:4,env:'sedimentary'},
+  {a:'MIN-CALCITE',b:'MIN-GYPSUM',w:3,env:'sedimentary'},
+  {a:'MIN-CALCITE',b:'MIN-APATITE',w:3,env:'sedimentary'},
+  {a:'MIN-CALCITE',b:'MIN-WOLLASTONITE',w:4,env:'metamorphic'},
+  {a:'MIN-DOLOMITE',b:'MIN-TALC',w:3,env:'metamorphic'},
+  {a:'MIN-DOLOMITE',b:'MIN-ENSTATITE',w:3,env:'metamorphic'},
+  {a:'MIN-GYPSUM',b:'MIN-ANHYDRITE',w:5,env:'sedimentary'},
+  {a:'MIN-HALITE',b:'MIN-GYPSUM',w:4,env:'sedimentary'},
+  {a:'MIN-HALITE',b:'MIN-ANHYDRITE',w:3,env:'sedimentary'},
+  {a:'MIN-HEMATITE',b:'MIN-MAGNETITE',w:4,env:'igneous'},
+  {a:'MIN-HEMATITE',b:'MIN-QUARTZ',w:3,env:'sedimentary'},
+  {a:'MIN-MAGNETITE',b:'MIN-PYRITE',w:3,env:'hydrothermal'},
+  {a:'MIN-PYRITE',b:'MIN-FLUORITE',w:3,env:'hydrothermal'},
+  {a:'MIN-PYRITE',b:'MIN-QUARTZ',w:4,env:'hydrothermal'},
+  {a:'MIN-FLUORITE',b:'MIN-CALCITE',w:3,env:'hydrothermal'},
+  {a:'MIN-FLUORITE',b:'MIN-APATITE',w:3,env:'hydrothermal'},
+  {a:'MIN-GARNET-ALM',b:'MIN-STAUROLITE',w:4,env:'metamorphic'},
+  {a:'MIN-GARNET-ALM',b:'MIN-EPIDOTE',w:3,env:'metamorphic'},
+  {a:'MIN-GARNET-PYR',b:'MIN-OLIVINE',w:4,env:'igneous'},
+  {a:'MIN-GARNET-PYR',b:'MIN-PYROXENE-AUG',w:4,env:'igneous'},
+  {a:'MIN-EPIDOTE',b:'MIN-HORNBLENDE',w:4,env:'metamorphic'},
+  {a:'MIN-EPIDOTE',b:'MIN-CHLORITE',w:4,env:'metamorphic'},
+  {a:'MIN-CHLORITE',b:'MIN-MUSCOVITE',w:3,env:'metamorphic'},
+  {a:'MIN-CHLORITE',b:'MIN-BIOTITE',w:3,env:'metamorphic'},
+  {a:'MIN-CORUNDUM',b:'MIN-SPINEL',w:4,env:'metamorphic'},
+  {a:'MIN-ZIRCON',b:'MIN-QUARTZ',w:4,env:'igneous'},
+  {a:'MIN-ZIRCON',b:'MIN-FELDSPAR-ORTH',w:3,env:'igneous'},
+  {a:'MIN-RUTILE',b:'MIN-QUARTZ',w:3,env:'metamorphic'},
+  {a:'MIN-RUTILE',b:'MIN-CORUNDUM',w:2,env:'metamorphic'},
+  {a:'MIN-BERYL',b:'MIN-TOURMALINE',w:3,env:'pegmatite'},
+  {a:'MIN-BERYL',b:'MIN-MUSCOVITE',w:3,env:'pegmatite'},
+  {a:'MIN-TOURMALINE',b:'MIN-QUARTZ',w:4,env:'pegmatite'},
+  {a:'MIN-TOPAZ',b:'MIN-FLUORITE',w:3,env:'hydrothermal'},
+  {a:'MIN-TOPAZ',b:'MIN-QUARTZ',w:3,env:'hydrothermal'},
+  {a:'MIN-APATITE',b:'MIN-CALCITE',w:3,env:'sedimentary'},
+  {a:'MIN-WOLLASTONITE',b:'MIN-QUARTZ',w:3,env:'metamorphic'},
+  {a:'MIN-ENSTATITE',b:'MIN-OLIVINE',w:4,env:'igneous'},
+  {a:'MIN-CHRYSOTILE',b:'MIN-TALC',w:4,env:'metamorphic'},
+  {a:'MIN-CHRYSOTILE',b:'MIN-OLIVINE',w:3,env:'metamorphic'},
+  {a:'MIN-STAUROLITE',b:'MIN-GARNET-ALM',w:4,env:'metamorphic'},
+];
+// Each entry: { atoms: [{sym, pos:[x,y,z 0-1 fractional]}], bonds: [[i,j],...] }
+// Position 0,0,0 = corner; 1,1,1 = opposite corner.
+// We'll place in a box of size 'a' scene units.
+
+const CELL_DATA = {
+  'MIN-HALITE': {
+    label: 'NaCl — Fm3̄m (rock-salt)',
+    a: 2.0, system: 'cubic',
+    atoms: [
+      // Na at face-centre positions (0,0,0 type)
+      {sym:'Na', pos:[0,0,0]},{sym:'Na', pos:[0.5,0.5,0]},{sym:'Na', pos:[0.5,0,0.5]},{sym:'Na', pos:[0,0.5,0.5]},
+      // Na at body sites for full cell
+      {sym:'Na', pos:[0.5,0,0]},{sym:'Na', pos:[0,0.5,0]},{sym:'Na', pos:[0,0,0.5]},{sym:'Na', pos:[0.5,0.5,0.5]},
+      // Cl at remaining octahedral sites
+      {sym:'Cl', pos:[0.5,0,0]},{sym:'Cl', pos:[0,0.5,0]},{sym:'Cl', pos:[0,0,0.5]},
+      {sym:'Cl', pos:[1,0.5,0.5]},{sym:'Cl', pos:[0.5,1,0.5]},{sym:'Cl', pos:[0.5,0.5,1]},
+    ],
+  },
+  'MIN-FLUORITE': {
+    label: 'CaF₂ — Fm3̄m (fluorite)',
+    a: 2.0, system: 'cubic',
+    atoms: [
+      // Ca FCC
+      {sym:'Ca', pos:[0,0,0]},{sym:'Ca', pos:[0.5,0.5,0]},{sym:'Ca', pos:[0.5,0,0.5]},{sym:'Ca', pos:[0,0.5,0.5]},
+      // F tetrahedral voids
+      {sym:'F', pos:[0.25,0.25,0.25]},{sym:'F', pos:[0.75,0.75,0.25]},
+      {sym:'F', pos:[0.75,0.25,0.75]},{sym:'F', pos:[0.25,0.75,0.75]},
+      {sym:'F', pos:[0.75,0.75,0.75]},{sym:'F', pos:[0.25,0.25,0.75]},
+      {sym:'F', pos:[0.25,0.75,0.25]},{sym:'F', pos:[0.75,0.25,0.25]},
+    ],
+  },
+  'MIN-GARNET-ALM': {
+    label: 'Fe₃Al₂(SiO₄)₃ — Ia3̄d (garnet)',
+    a: 2.4, system: 'cubic',
+    atoms: [
+      // Simplified: Fe dodecahedral, Al octahedral, Si tetrahedral
+      {sym:'Fe', pos:[0.125,0,0.25]},{sym:'Fe', pos:[0.375,0.5,0.75]},{sym:'Fe', pos:[0.875,0,0.75]},{sym:'Fe', pos:[0.625,0.5,0.25]},
+      {sym:'Al', pos:[0,0,0]},{sym:'Al', pos:[0.5,0.5,0]},{sym:'Al', pos:[0.5,0,0.5]},{sym:'Al', pos:[0,0.5,0.5]},
+      {sym:'Si', pos:[0.375,0.25,0.125]},{sym:'Si', pos:[0.125,0.75,0.625]},{sym:'Si', pos:[0.875,0.25,0.625]},{sym:'Si', pos:[0.625,0.75,0.125]},
+      {sym:'O', pos:[0.3,0.05,0.05]},{sym:'O', pos:[0.05,0.3,0.05]},{sym:'O', pos:[0.7,0.55,0.55]},{sym:'O', pos:[0.55,0.7,0.55]},
+      {sym:'O', pos:[0.2,0.45,0.3]},{sym:'O', pos:[0.45,0.2,0.3]},{sym:'O', pos:[0.8,0.95,0.7]},{sym:'O', pos:[0.95,0.8,0.7]},
+    ],
+  },
+  'MIN-MAGNETITE': {
+    label: 'Fe₃O₄ — Fd3̄m (spinel)',
+    a: 2.2, system: 'cubic',
+    atoms: [
+      // A-site Fe³⁺ (tetrahedral), B-site Fe²⁺/³⁺ (octahedral)
+      {sym:'Fe', pos:[0.125,0.125,0.125]},{sym:'Fe', pos:[0.875,0.875,0.125]},{sym:'Fe', pos:[0.875,0.125,0.875]},{sym:'Fe', pos:[0.125,0.875,0.875]},
+      {sym:'Fe', pos:[0.5,0.5,0.5]},{sym:'Fe', pos:[0,0.5,0.5]},{sym:'Fe', pos:[0.5,0,0.5]},{sym:'Fe', pos:[0.5,0.5,0]},
+      {sym:'O', pos:[0.25,0.25,0.25]},{sym:'O', pos:[0.75,0.75,0.25]},{sym:'O', pos:[0.75,0.25,0.75]},{sym:'O', pos:[0.25,0.75,0.75]},
+    ],
+  },
+  'MIN-PYRITE': {
+    label: 'FeS₂ — Pa3̄ (pyrite)',
+    a: 2.0, system: 'cubic',
+    atoms: [
+      // Fe at corners and face centers
+      {sym:'Fe', pos:[0,0,0]},{sym:'Fe', pos:[0.5,0.5,0]},{sym:'Fe', pos:[0.5,0,0.5]},{sym:'Fe', pos:[0,0.5,0.5]},
+      // S₂ dumbbells
+      {sym:'S', pos:[0.385,0.115,0.615]},{sym:'S', pos:[0.615,0.885,0.385]},
+      {sym:'S', pos:[0.115,0.615,0.385]},{sym:'S', pos:[0.885,0.385,0.615]},
+      {sym:'S', pos:[0.885,0.615,0.115]},{sym:'S', pos:[0.115,0.385,0.885]},
+      {sym:'S', pos:[0.615,0.385,0.115]},{sym:'S', pos:[0.385,0.615,0.885]},
+    ],
+  },
+  'MIN-CALCITE': {
+    label: 'CaCO₃ — R3̄c (calcite)',
+    a: 1.8, system: 'trigonal',
+    atoms: [
+      {sym:'Ca', pos:[0,0,0]},{sym:'Ca', pos:[0.333,0.667,0.333]},{sym:'Ca', pos:[0.667,0.333,0.667]},
+      {sym:'C',  pos:[0,0,0.25]},{sym:'C', pos:[0.333,0.667,0.583]},{sym:'C', pos:[0.667,0.333,0.917]},
+      {sym:'O', pos:[0.257,0,0.25]},{sym:'O', pos:[-0.257,0,0.25]},{sym:'O', pos:[0,0.257,0.25]},
+      {sym:'O', pos:[0.59,0.667,0.583]},{sym:'O', pos:[0.077,0.667,0.583]},{sym:'O', pos:[0.333,0.923,0.583]},
+    ],
+  },
+  'MIN-QUARTZ': {
+    label: 'SiO₂ — P3₁21 (quartz)',
+    a: 1.8, system: 'trigonal',
+    atoms: [
+      // Si in helical chain
+      {sym:'Si', pos:[0.47,0,0.333]},{sym:'Si', pos:[0,0.47,0.667]},{sym:'Si', pos:[0.53,0.53,0]},
+      // Bridging O
+      {sym:'O', pos:[0.415,0.27,0.214]},{sym:'O', pos:[0.27,0.415,0.547]},
+      {sym:'O', pos:[0.585,0.585,0.881]},{sym:'O', pos:[0.585,0.145,0.453]},
+      {sym:'O', pos:[0.145,0.585,0.786]},{sym:'O', pos:[0.855,0.855,0.12]},
+    ],
+  },
+  'MIN-HEMATITE': {
+    label: 'Fe₂O₃ — R3̄c (hematite)',
+    a: 1.8, system: 'trigonal',
+    atoms: [
+      {sym:'Fe', pos:[0,0,0.355]},{sym:'Fe', pos:[0,0,0.645]},{sym:'Fe', pos:[0.333,0.667,0.022]},
+      {sym:'Fe', pos:[0.333,0.667,0.688]},{sym:'Fe', pos:[0.667,0.333,0.355]},{sym:'Fe', pos:[0.667,0.333,0.645]},
+      {sym:'O', pos:[0.306,0,0.25]},{sym:'O', pos:[0.694,0,0.25]},{sym:'O', pos:[0,0.306,0.25]},
+      {sym:'O', pos:[0.639,0.667,0.583]},{sym:'O', pos:[0.027,0.667,0.583]},{sym:'O', pos:[0.333,0.961,0.583]},
+    ],
+  },
+  'MIN-DOLOMITE': {
+    label: 'CaMg(CO₃)₂ — R3̄ (dolomite)',
+    a: 1.8, system: 'trigonal',
+    atoms: [
+      {sym:'Ca', pos:[0,0,0]},{sym:'Ca', pos:[0.333,0.667,0.333]},{sym:'Ca', pos:[0.667,0.333,0.667]},
+      {sym:'Mg', pos:[0,0,0.5]},{sym:'Mg', pos:[0.333,0.667,0.833]},{sym:'Mg', pos:[0.667,0.333,0.167]},
+      {sym:'C', pos:[0,0,0.25]},{sym:'C', pos:[0.333,0.667,0.083]},
+      {sym:'O', pos:[0.24,0,0.25]},{sym:'O', pos:[-0.24,0,0.25]},{sym:'O', pos:[0,0.24,0.25]},
+    ],
+  },
+  'MIN-APATITE': {
+    label: 'Ca₅(PO₄)₃F — P6₃/m (apatite)',
+    a: 1.8, system: 'hexagonal',
+    atoms: [
+      // Ca on two sites
+      {sym:'Ca', pos:[0.333,0.667,0.25]},{sym:'Ca', pos:[0.667,0.333,0.75]},
+      {sym:'Ca', pos:[0,0.24,0.25]},{sym:'Ca', pos:[0.24,0,0.25]},{sym:'Ca', pos:[0.76,0.76,0.25]},
+      // P
+      {sym:'P', pos:[0.4,0.37,0.25]},{sym:'P', pos:[0.63,0.03,0.75]},{sym:'P', pos:[0.97,0.6,0.75]},
+      // O (subset)
+      {sym:'O', pos:[0.46,0.33,0.25]},{sym:'O', pos:[0.34,0.49,0.07]},{sym:'O', pos:[0.34,0.49,0.43]},
+      // F channel
+      {sym:'F', pos:[0,0,0.25]},{sym:'F', pos:[0,0,0.75]},
+    ],
+  },
+  'MIN-GYPSUM': {
+    label: 'CaSO₄·2H₂O — A2/a (gypsum)',
+    a: 1.8, system: 'monoclinic',
+    atoms: [
+      {sym:'Ca', pos:[0,0.5,0]},{sym:'Ca', pos:[0.5,0.5,0.5]},
+      {sym:'S', pos:[0,0,0.5]},{sym:'S', pos:[0.5,0,0]},
+      {sym:'O', pos:[0.07,0.05,0.42]},{sym:'O', pos:[0.93,0.05,0.58]},
+      {sym:'O', pos:[0.1,0.18,0.5]},{sym:'O', pos:[0.9,0.18,0.5]},
+      {sym:'O', pos:[0.57,0.05,0.92]},{sym:'O', pos:[0.43,0.05,0.08]},
+      {sym:'H', pos:[0.15,0.35,0.07]},{sym:'H', pos:[0.22,0.43,0.13]},
+      {sym:'H', pos:[0.85,0.35,0.07]},{sym:'H', pos:[0.78,0.43,0.13]},
+    ],
+  },
+  'MIN-BIOTITE': {
+    label: 'K(Mg,Fe)₃(AlSi₃O₁₀)(OH)₂ — C2/m (biotite)',
+    a: 1.8, system: 'monoclinic',
+    atoms: [
+      // K interlayer
+      {sym:'K', pos:[0,0.5,0]},{sym:'K', pos:[0.5,0,0]},
+      // Mg/Fe octahedral sheet
+      {sym:'Mg', pos:[0,0,0.5]},{sym:'Mg', pos:[0.5,0.5,0.5]},
+      {sym:'Fe', pos:[0.25,0.25,0.5]},{sym:'Fe', pos:[0.75,0.75,0.5]},
+      // Si tetrahedral
+      {sym:'Si', pos:[0.25,0,0.17]},{sym:'Si', pos:[0.75,0,0.83]},
+      {sym:'Al', pos:[0.25,0.5,0.17]},{sym:'Al', pos:[0.75,0.5,0.83]},
+      // O
+      {sym:'O', pos:[0.25,0,0.07]},{sym:'O', pos:[0.75,0,0.93]},
+      {sym:'O', pos:[0.18,0.17,0.17]},{sym:'O', pos:[0.32,0.17,0.17]},
+      {sym:'O', pos:[0,0,0.38]},{sym:'O', pos:[0.5,0,0.38]},
+    ],
+  },
+  'MIN-MUSCOVITE': {
+    label: 'KAl₂(AlSi₃O₁₀)(OH)₂ — C2/c (muscovite)',
+    a: 1.8, system: 'monoclinic',
+    atoms: [
+      {sym:'K', pos:[0,0.5,0]},{sym:'K', pos:[0.5,0,0]},
+      {sym:'Al', pos:[0,0,0.5]},{sym:'Al', pos:[0.5,0.5,0.5]},
+      {sym:'Si', pos:[0.21,0,0.17]},{sym:'Si', pos:[0.79,0,0.83]},
+      {sym:'Al', pos:[0.21,0.5,0.17]},{sym:'Al', pos:[0.79,0.5,0.83]},
+      {sym:'O', pos:[0.21,0,0.07]},{sym:'O', pos:[0.79,0,0.93]},
+      {sym:'O', pos:[0.15,0.17,0.17]},{sym:'O', pos:[0.27,0.17,0.17]},
+      {sym:'O', pos:[0,0,0.38]},{sym:'O', pos:[0.5,0,0.38]},
+      {sym:'O', pos:[0.12,0.35,0.45]},{sym:'O', pos:[0.38,0.35,0.45]},
+    ],
+  },
+  'MIN-AUGITE': {
+    label: '(Ca,Na)(Mg,Fe,Al)(Si,Al)₂O₆ — C2/c (augite)',
+    a: 1.8, system: 'monoclinic',
+    atoms: [
+      // M2 site (Ca/Na)
+      {sym:'Ca', pos:[0,0.9,0.25]},{sym:'Ca', pos:[0.5,0.9,0.75]},
+      // M1 site (Mg/Fe)
+      {sym:'Mg', pos:[0,0.65,0.25]},{sym:'Mg', pos:[0.5,0.65,0.75]},
+      // Si tetrahedral chains
+      {sym:'Si', pos:[0.29,0.09,0.25]},{sym:'Si', pos:[0.71,0.09,0.75]},
+      {sym:'Si', pos:[0.29,0.58,0.25]},{sym:'Si', pos:[0.71,0.58,0.75]},
+      // Bridging O
+      {sym:'O', pos:[0.11,0.09,0.14]},{sym:'O', pos:[0.89,0.09,0.86]},
+      {sym:'O', pos:[0.36,0.25,0.32]},{sym:'O', pos:[0.64,0.25,0.68]},
+      {sym:'O', pos:[0,0.09,0.25]},{sym:'O', pos:[0.5,0.09,0.75]},
+    ],
+  },
+  'MIN-HORNBLENDE': {
+    label: 'Ca₂(Mg,Fe)₅(Al,Si)₈O₂₂(OH)₂ — C2/m (hornblende)',
+    a: 2.0, system: 'monoclinic',
+    atoms: [
+      // A-site (vacant/K/Na) — skip
+      // M4 (Ca)
+      {sym:'Ca', pos:[0,0.28,0.25]},{sym:'Ca', pos:[0.5,0.28,0.75]},
+      // M1-M3 (Mg/Fe)
+      {sym:'Mg', pos:[0,0,0]},{sym:'Mg', pos:[0.5,0,0.5]},
+      {sym:'Fe', pos:[0,0.18,0]},{sym:'Fe', pos:[0.5,0.18,0.5]},
+      // T1/T2 Si/Al
+      {sym:'Si', pos:[0.27,0.09,0]},{sym:'Si', pos:[0.73,0.09,0.5]},
+      {sym:'Al', pos:[0.27,0.35,0]},{sym:'Al', pos:[0.73,0.35,0.5]},
+      // O
+      {sym:'O', pos:[0.1,0.09,0]},{sym:'O', pos:[0.9,0.09,0.5]},
+      {sym:'O', pos:[0.37,0.25,0.1]},{sym:'O', pos:[0.63,0.25,0.6]},
+      {sym:'O', pos:[0,0.12,0.25]},{sym:'O', pos:[0.5,0.12,0.75]},
+    ],
+  },
+  'MIN-ORTHOCLASE': {
+    label: 'KAlSi₃O₈ — C2/m (orthoclase)',
+    a: 2.0, system: 'monoclinic',
+    atoms: [
+      // K
+      {sym:'K', pos:[0,0,0]},{sym:'K', pos:[0.5,0.5,0]},
+      // Al/Si framework (T1/T2)
+      {sym:'Al', pos:[0.0,0.18,0.5]},{sym:'Al', pos:[0.5,0.68,0.5]},
+      {sym:'Si', pos:[0.0,0.31,0.0]},{sym:'Si', pos:[0.5,0.81,0.0]},
+      {sym:'Si', pos:[0.21,0.12,0.33]},{sym:'Si', pos:[0.71,0.62,0.33]},
+      // O (bridging)
+      {sym:'O', pos:[0.14,0.0,0.28]},{sym:'O', pos:[0.86,0.0,0.72]},
+      {sym:'O', pos:[0.31,0.13,0.26]},{sym:'O', pos:[0.81,0.63,0.26]},
+      {sym:'O', pos:[0.04,0.17,0.47]},{sym:'O', pos:[0.54,0.67,0.47]},
+      {sym:'O', pos:[0.18,0.37,0.5]},{sym:'O', pos:[0.68,0.87,0.5]},
+    ],
+  },
+  'MIN-TALC': {
+    label: 'Mg₃Si₄O₁₀(OH)₂ — C2/c (talc)',
+    a: 1.8, system: 'monoclinic',
+    atoms: [
+      // Mg octahedral
+      {sym:'Mg', pos:[0,0,0.5]},{sym:'Mg', pos:[0.5,0.5,0.5]},
+      {sym:'Mg', pos:[0.25,0.25,0.5]},{sym:'Mg', pos:[0.75,0.75,0.5]},
+      // Si tetrahedral sheets (top and bottom)
+      {sym:'Si', pos:[0.25,0,0.08]},{sym:'Si', pos:[0.75,0,0.92]},
+      {sym:'Si', pos:[0.25,0.5,0.08]},{sym:'Si', pos:[0.75,0.5,0.92]},
+      {sym:'Si', pos:[0.25,0,0.92]},{sym:'Si', pos:[0.75,0,0.08]},
+      // O apical + basal
+      {sym:'O', pos:[0.25,0,0]},{sym:'O', pos:[0.75,0,1]},
+      {sym:'O', pos:[0.17,0.17,0.08]},{sym:'O', pos:[0.33,0.17,0.08]},
+      {sym:'O', pos:[0.67,0.83,0.92]},{sym:'O', pos:[0.83,0.83,0.92]},
+      // OH
+      {sym:'O', pos:[0,0,0.39]},{sym:'O', pos:[0.5,0.5,0.39]},
+    ],
+  },
+  'MIN-OLIVINE': {
+    label: '(Mg,Fe)₂SiO₄ — Pbnm (olivine)',
+    a: 1.8, system: 'orthorhombic',
+    atoms: [
+      // Mg/Fe M1 (0,0,0 type) + M2
+      {sym:'Mg', pos:[0,0,0]},{sym:'Mg', pos:[0.5,0.5,0]},{sym:'Mg', pos:[0,0.5,0.5]},{sym:'Mg', pos:[0.5,0,0.5]},
+      {sym:'Fe', pos:[0.22,0.25,0.5]},{sym:'Fe', pos:[0.78,0.75,0.5]},{sym:'Fe', pos:[0.28,0.75,0]},{sym:'Fe', pos:[0.72,0.25,0]},
+      // Si
+      {sym:'Si', pos:[0.43,0.1,0.25]},{sym:'Si', pos:[0.57,0.9,0.75]},{sym:'Si', pos:[0.07,0.6,0.25]},{sym:'Si', pos:[0.93,0.4,0.75]},
+      // O (subset)
+      {sym:'O', pos:[0.77,0.1,0.25]},{sym:'O', pos:[0.23,0.9,0.75]},
+      {sym:'O', pos:[0.27,0.1,0.25]},{sym:'O', pos:[0.73,0.9,0.75]},
+      {sym:'O', pos:[0.5,0.22,0.25]},{sym:'O', pos:[0,0.28,0.25]},
+    ],
+  },
+  'MIN-KAOLINITE': {
+    label: 'Al₂Si₂O₅(OH)₄ — C1 (kaolinite)',
+    a: 1.8, system: 'triclinic',
+    atoms: [
+      // Octahedral Al sheet
+      {sym:'Al', pos:[0.5,0.17,0.5]},{sym:'Al', pos:[0.5,0.5,0.5]},
+      {sym:'Al', pos:[0,0.33,0.5]},{sym:'Al', pos:[0,0.67,0.5]},
+      // Tetrahedral Si sheet
+      {sym:'Si', pos:[0.5,0.08,0.1]},{sym:'Si', pos:[0,0.41,0.1]},
+      {sym:'Si', pos:[0.5,0.58,0.1]},{sym:'Si', pos:[0,0.91,0.1]},
+      // O basal
+      {sym:'O', pos:[0.35,0,0.1]},{sym:'O', pos:[0.65,0,0.1]},
+      {sym:'O', pos:[0.5,0.17,0.1]},{sym:'O', pos:[0,0.5,0.1]},
+      // OH apical
+      {sym:'O', pos:[0.5,0.17,0.38]},{sym:'O', pos:[0,0.5,0.38]},
+      {sym:'O', pos:[0.5,0.5,0.6]},{sym:'O', pos:[0,0.83,0.6]},
+    ],
+  },
+  'MIN-FELDSPAR-PLAG': {
+    label: 'NaAlSi₃O₈—CaAl₂Si₂O₈ — C1̄ (plagioclase)',
+    a: 2.0, system: 'triclinic',
+    atoms: [
+      // M (Na/Ca) large cation
+      {sym:'Na', pos:[0.27,0.99,0.14]},{sym:'Ca', pos:[0.77,0.49,0.64]},
+      // T1o, T1m, T2o, T2m (Si/Al)
+      {sym:'Si', pos:[0.0,0.18,0.5]},{sym:'Al', pos:[0.5,0.68,0.0]},
+      {sym:'Si', pos:[0.0,0.82,0.5]},{sym:'Si', pos:[0.5,0.32,0.0]},
+      {sym:'Si', pos:[0.69,0.11,0.31]},{sym:'Si', pos:[0.19,0.61,0.81]},
+      {sym:'Al', pos:[0.69,0.88,0.31]},{sym:'Si', pos:[0.19,0.38,0.81]},
+      // O (bridging subset)
+      {sym:'O', pos:[0.0,0.13,0.3]},{sym:'O', pos:[0.5,0.63,0.8]},
+      {sym:'O', pos:[0.63,0.0,0.28]},{sym:'O', pos:[0.13,0.5,0.78]},
+      {sym:'O', pos:[0.83,0.15,0.43]},{sym:'O', pos:[0.33,0.65,0.93]},
+    ],
+  },
+  'MIN-ZIRCON': {
+    label: 'ZrSiO₄ — I4₁/amd (zircon)',
+    a: 1.9, system: 'tetragonal',
+    atoms: [
+      {sym:'Zr', pos:[0,0,0]},{sym:'Zr', pos:[0.5,0.5,0.5]},
+      {sym:'Zr', pos:[0,0.5,0.75]},{sym:'Zr', pos:[0.5,0,0.25]},
+      {sym:'Si', pos:[0,0,0.5]},{sym:'Si', pos:[0.5,0.5,0]},
+      {sym:'Si', pos:[0,0.5,0.25]},{sym:'Si', pos:[0.5,0,0.75]},
+      {sym:'O', pos:[0,0.17,0.34]},{sym:'O', pos:[0,0.83,0.34]},
+      {sym:'O', pos:[0.5,0.33,0.84]},{sym:'O', pos:[0.5,0.67,0.84]},
+      {sym:'O', pos:[0.17,0,0.66]},{sym:'O', pos:[0.83,0,0.66]},
+      {sym:'O', pos:[0.33,0.5,0.16]},{sym:'O', pos:[0.67,0.5,0.16]},
+    ],
+  },
+  'MIN-RUTILE': {
+    label: 'TiO₂ — P4₂/mnm (rutile)',
+    a: 1.8, system: 'tetragonal',
+    atoms: [
+      {sym:'Ti', pos:[0,0,0]},{sym:'Ti', pos:[0.5,0.5,0.5]},
+      {sym:'O', pos:[0.31,0.31,0]},{sym:'O', pos:[0.69,0.69,0]},
+      {sym:'O', pos:[0.19,0.81,0.5]},{sym:'O', pos:[0.81,0.19,0.5]},
+    ],
+  },
+  'MIN-CORUNDUM': {
+    label: 'Al₂O₃ — R3̄c (corundum)',
+    a: 1.8, system: 'trigonal',
+    atoms: [
+      {sym:'Al', pos:[0,0,0.35]},{sym:'Al', pos:[0,0,0.15]},
+      {sym:'Al', pos:[0.33,0.67,0.02]},{sym:'Al', pos:[0.67,0.33,0.68]},
+      {sym:'O', pos:[0.31,0,0.25]},{sym:'O', pos:[0,0.31,0.25]},
+      {sym:'O', pos:[0.69,0.69,0.25]},{sym:'O', pos:[0.69,0,0.75]},
+      {sym:'O', pos:[0,0.69,0.75]},{sym:'O', pos:[0.31,0.31,0.75]},
+    ],
+  },
+  'MIN-SPINEL': {
+    label: 'MgAl₂O₄ — Fd3̄m (spinel)',
+    a: 2.0, system: 'cubic',
+    atoms: [
+      {sym:'Mg', pos:[0.125,0.125,0.125]},{sym:'Mg', pos:[0.375,0.625,0.875]},
+      {sym:'Mg', pos:[0.625,0.875,0.375]},{sym:'Mg', pos:[0.875,0.375,0.625]},
+      {sym:'Al', pos:[0.5,0.5,0.5]},{sym:'Al', pos:[0.5,0.25,0.75]},
+      {sym:'Al', pos:[0.75,0.5,0.25]},{sym:'Al', pos:[0.25,0.75,0.5]},
+      {sym:'O', pos:[0.25,0.25,0.25]},{sym:'O', pos:[0.75,0.75,0.25]},
+      {sym:'O', pos:[0.75,0.25,0.75]},{sym:'O', pos:[0.25,0.75,0.75]},
+      {sym:'O', pos:[0,0,0]},{sym:'O', pos:[0.5,0.5,0]},
+      {sym:'O', pos:[0.5,0,0.5]},{sym:'O', pos:[0,0.5,0.5]},
+    ],
+  },
+  'MIN-BERYL': {
+    label: 'Be₃Al₂Si₆O₁₈ — P6/mcc (beryl)',
+    a: 1.9, system: 'hexagonal',
+    atoms: [
+      {sym:'Al', pos:[0,0,0.25]},{sym:'Al', pos:[0,0,0.75]},
+      {sym:'Be', pos:[0.5,0,0.25]},{sym:'Be', pos:[0,0.5,0.25]},{sym:'Be', pos:[0.5,0.5,0.25]},
+      {sym:'Be', pos:[0.5,0,0.75]},{sym:'Be', pos:[0,0.5,0.75]},{sym:'Be', pos:[0.5,0.5,0.75]},
+      {sym:'Si', pos:[0.39,0.12,0]},{sym:'Si', pos:[0.27,0.39,0]},{sym:'Si', pos:[0.12,0.27,0]},
+      {sym:'Si', pos:[0.39,0.12,0.5]},{sym:'Si', pos:[0.27,0.39,0.5]},{sym:'Si', pos:[0.12,0.27,0.5]},
+      {sym:'O', pos:[0.31,0,0.1]},{sym:'O', pos:[0,0.31,0.1]},{sym:'O', pos:[0.31,0.31,0.1]},
+      {sym:'O', pos:[0.45,0.18,0]},{sym:'O', pos:[0.18,0.45,0]},{sym:'O', pos:[0.27,0.27,0]},
+    ],
+  },
+  'MIN-TOURMALINE': {
+    label: 'NaFe₃Al₆(BO₃)₃Si₆O₁₈ — R3m (tourmaline)',
+    a: 2.0, system: 'trigonal',
+    atoms: [
+      {sym:'Na', pos:[0,0,0.22]},
+      {sym:'Fe', pos:[0.12,0.88,0.62]},{sym:'Fe', pos:[0.88,0,0.62]},{sym:'Fe', pos:[0,0.12,0.62]},
+      {sym:'Al', pos:[0.3,0.26,0.61]},{sym:'Al', pos:[0.74,0.04,0.61]},{sym:'Al', pos:[0.96,0.7,0.61]},
+      {sym:'Al', pos:[0.26,0.3,0.39]},{sym:'Al', pos:[0.04,0.74,0.39]},{sym:'Al', pos:[0.7,0.96,0.39]},
+      {sym:'B', pos:[0.11,0.89,0.45]},{sym:'B', pos:[0.89,0,0.45]},{sym:'B', pos:[0,0.11,0.45]},
+      {sym:'Si', pos:[0.19,0.81,0.81]},{sym:'Si', pos:[0.39,0.19,0.81]},{sym:'Si', pos:[0.81,0.61,0.81]},
+      {sym:'Si', pos:[0.81,0.19,0.19]},{sym:'Si', pos:[0.19,0.61,0.19]},{sym:'Si', pos:[0.61,0.81,0.19]},
+      {sym:'O', pos:[0,0.19,0.77]},{sym:'O', pos:[0.19,0,0.77]},{sym:'O', pos:[0.81,0.81,0.77]},
+    ],
+  },
+  'MIN-TOPAZ': {
+    label: 'Al₂SiO₄F₂ — Pbnm (topaz)',
+    a: 1.8, system: 'orthorhombic',
+    atoms: [
+      {sym:'Al', pos:[0.17,0.17,0]},{sym:'Al', pos:[0.83,0.83,0]},
+      {sym:'Al', pos:[0.33,0.67,0.5]},{sym:'Al', pos:[0.67,0.33,0.5]},
+      {sym:'Si', pos:[0,0.5,0.25]},{sym:'Si', pos:[0,0.5,0.75]},
+      {sym:'O', pos:[0.08,0.35,0.12]},{sym:'O', pos:[0.92,0.65,0.12]},
+      {sym:'O', pos:[0.08,0.35,0.88]},{sym:'O', pos:[0.92,0.65,0.88]},
+      {sym:'O', pos:[0,0.5,0.03]},{sym:'O', pos:[0,0.5,0.97]},
+      {sym:'F', pos:[0.27,0,0.13]},{sym:'F', pos:[0.73,0,0.13]},
+      {sym:'F', pos:[0.27,0,0.87]},{sym:'F', pos:[0.73,0,0.87]},
+    ],
+  },
+  'MIN-GARNET-PYR': {
+    label: 'Mg₃Al₂(SiO₄)₃ — Ia3̄d (pyrope)',
+    a: 2.3, system: 'cubic',
+    atoms: [
+      {sym:'Mg', pos:[0.125,0,0.25]},{sym:'Mg', pos:[0.875,0,0.75]},
+      {sym:'Mg', pos:[0.75,0.125,0]},{sym:'Mg', pos:[0.25,0.875,0]},
+      {sym:'Mg', pos:[0,0.25,0.125]},{sym:'Mg', pos:[0,0.75,0.875]},
+      {sym:'Al', pos:[0,0,0]},{sym:'Al', pos:[0.5,0,0.5]},
+      {sym:'Al', pos:[0,0.5,0.5]},{sym:'Al', pos:[0.5,0.5,0]},
+      {sym:'Si', pos:[0.375,0,0.25]},{sym:'Si', pos:[0.625,0,0.75]},
+      {sym:'Si', pos:[0,0.375,0.25]},{sym:'Si', pos:[0,0.625,0.75]},
+      {sym:'O', pos:[0.03,0.05,0.65]},{sym:'O', pos:[0.65,0.03,0.05]},
+      {sym:'O', pos:[0.05,0.65,0.03]},{sym:'O', pos:[0.97,0.95,0.35]},
+    ],
+  },
+  'MIN-EPIDOTE': {
+    label: 'Ca₂Al₂Fe(SiO₄)(Si₂O₇)O(OH) — P2₁/m (epidote)',
+    a: 1.9, system: 'monoclinic',
+    atoms: [
+      {sym:'Ca', pos:[0.76,0.25,0.39]},{sym:'Ca', pos:[0.24,0.75,0.61]},
+      {sym:'Ca', pos:[0.62,0.25,0.06]},{sym:'Ca', pos:[0.38,0.75,0.94]},
+      {sym:'Al', pos:[0,0,0.5]},{sym:'Al', pos:[0,0,0]},
+      {sym:'Fe', pos:[0.5,0.5,0.5]},
+      {sym:'Si', pos:[0.34,0.25,0.31]},{sym:'Si', pos:[0.66,0.75,0.69]},
+      {sym:'Si', pos:[0.18,0.25,0.69]},{sym:'Si', pos:[0.82,0.75,0.31]},
+      {sym:'O', pos:[0.1,0,0.4]},{sym:'O', pos:[0.9,0,0.6]},
+      {sym:'O', pos:[0.25,0.5,0.2]},{sym:'O', pos:[0.75,0.5,0.8]},
+      {sym:'O', pos:[0.5,0.25,0.5]},{sym:'O', pos:[0.5,0.75,0.5]},
+    ],
+  },
+  'MIN-WOLLASTONITE': {
+    label: 'CaSiO₃ — P1̅ (wollastonite)',
+    a: 1.8, system: 'triclinic',
+    atoms: [
+      {sym:'Ca', pos:[0.24,0.91,0.32]},{sym:'Ca', pos:[0.76,0.09,0.68]},
+      {sym:'Ca', pos:[0,0.5,0]},{sym:'Ca', pos:[0.5,0,0.5]},
+      {sym:'Ca', pos:[0.5,0.5,0.5]},{sym:'Ca', pos:[0,0,0]},
+      {sym:'Si', pos:[0.29,0.32,0.74]},{sym:'Si', pos:[0.71,0.68,0.26]},
+      {sym:'Si', pos:[0.13,0.85,0.73]},{sym:'Si', pos:[0.87,0.15,0.27]},
+      {sym:'Si', pos:[0.46,0.64,0.7]},{sym:'Si', pos:[0.54,0.36,0.3]},
+      {sym:'O', pos:[0.3,0.15,0.62]},{sym:'O', pos:[0.7,0.85,0.38]},
+      {sym:'O', pos:[0.18,0.44,0.82]},{sym:'O', pos:[0.82,0.56,0.18]},
+    ],
+  },
+  'MIN-ENSTATITE': {
+    label: 'MgSiO₃ — Pbca (enstatite)',
+    a: 1.8, system: 'orthorhombic',
+    atoms: [
+      {sym:'Mg', pos:[0.37,0.65,0.87]},{sym:'Mg', pos:[0.63,0.35,0.13]},
+      {sym:'Mg', pos:[0.13,0.15,0.37]},{sym:'Mg', pos:[0.87,0.85,0.63]},
+      {sym:'Mg', pos:[0.37,0.65,0.37]},{sym:'Mg', pos:[0.63,0.35,0.63]},
+      {sym:'Mg', pos:[0.13,0.15,0.87]},{sym:'Mg', pos:[0.87,0.85,0.13]},
+      {sym:'Si', pos:[0.27,0.34,0.05]},{sym:'Si', pos:[0.73,0.66,0.95]},
+      {sym:'Si', pos:[0.23,0.84,0.55]},{sym:'Si', pos:[0.77,0.16,0.45]},
+      {sym:'O', pos:[0.11,0.34,0.08]},{sym:'O', pos:[0.89,0.66,0.92]},
+      {sym:'O', pos:[0.37,0.5,0.06]},{sym:'O', pos:[0.63,0.5,0.94]},
+    ],
+  },
+  'MIN-CHLORITE': {
+    label: '(Mg,Fe)₅Al(AlSi₃)O₁₀(OH)₈ — C2/m (chlorite)',
+    a: 1.8, system: 'monoclinic',
+    atoms: [
+      {sym:'Mg', pos:[0,0,0]},{sym:'Mg', pos:[0,0.5,0]},
+      {sym:'Mg', pos:[0.5,0.25,0.5]},{sym:'Mg', pos:[0.5,0.75,0.5]},
+      {sym:'Mg', pos:[0,0,0.5]},{sym:'Mg', pos:[0,0.5,0.5]},
+      {sym:'Al', pos:[0.25,0,0.25]},{sym:'Al', pos:[0.75,0.5,0.25]},
+      {sym:'Si', pos:[0,0.33,0.12]},{sym:'Si', pos:[0.5,0.83,0.12]},
+      {sym:'Si', pos:[0,0.33,0.62]},{sym:'Si', pos:[0.5,0.83,0.62]},
+      {sym:'O', pos:[0.18,0.17,0.1]},{sym:'O', pos:[0.82,0.67,0.1]},
+      {sym:'O', pos:[0,0,0.18]},{sym:'O', pos:[0.5,0.5,0.18]},
+      {sym:'O', pos:[0.18,0.17,0.6]},{sym:'O', pos:[0.82,0.67,0.6]},
+    ],
+  },
+  'MIN-ANHYDRITE': {
+    label: 'CaSO₄ — Amma (anhydrite)',
+    a: 1.8, system: 'orthorhombic',
+    atoms: [
+      {sym:'Ca', pos:[0,0.5,0.5]},{sym:'Ca', pos:[0.5,0,0.5]},
+      {sym:'Ca', pos:[0,0.5,0]},{sym:'Ca', pos:[0.5,0,0]},
+      {sym:'S', pos:[0,0,0]},{sym:'S', pos:[0.5,0.5,0]},
+      {sym:'S', pos:[0,0,0.5]},{sym:'S', pos:[0.5,0.5,0.5]},
+      {sym:'O', pos:[0.15,0,0.08]},{sym:'O', pos:[0.85,0,0.08]},
+      {sym:'O', pos:[0,0.15,0.92]},{sym:'O', pos:[0,0.85,0.92]},
+      {sym:'O', pos:[0.65,0.5,0.58]},{sym:'O', pos:[0.35,0.5,0.58]},
+      {sym:'O', pos:[0.5,0.65,0.42]},{sym:'O', pos:[0.5,0.35,0.42]},
+    ],
+  },
+  'MIN-STAUROLITE': {
+    label: 'Fe₂Al₉Si₄O₂₃(OH) — C2/m (staurolite)',
+    a: 2.0, system: 'monoclinic',
+    atoms: [
+      {sym:'Fe', pos:[0.25,0.25,0]},{sym:'Fe', pos:[0.75,0.75,0]},
+      {sym:'Al', pos:[0,0,0.25]},{sym:'Al', pos:[0,0.5,0.25]},
+      {sym:'Al', pos:[0.5,0,0.25]},{sym:'Al', pos:[0.5,0.5,0.25]},
+      {sym:'Al', pos:[0,0,0.75]},{sym:'Al', pos:[0,0.5,0.75]},
+      {sym:'Al', pos:[0.5,0,0.75]},
+      {sym:'Si', pos:[0.19,0,0]},{sym:'Si', pos:[0.81,0,0]},
+      {sym:'Si', pos:[0.19,0.5,0.5]},{sym:'Si', pos:[0.81,0.5,0.5]},
+      {sym:'O', pos:[0.1,0.2,0.12]},{sym:'O', pos:[0.9,0.8,0.12]},
+      {sym:'O', pos:[0.3,0,0.08]},{sym:'O', pos:[0.7,0,0.08]},
+      {sym:'O', pos:[0.15,0.35,0.95]},{sym:'O', pos:[0.85,0.65,0.95]},
+    ],
+  },
+  'MIN-CHRYSOTILE': {
+    label: 'Mg₃Si₂O₅(OH)₄ — Cc (chrysotile)',
+    a: 1.8, system: 'monoclinic',
+    atoms: [
+      {sym:'Mg', pos:[0,0,0]},{sym:'Mg', pos:[0.5,0,0]},
+      {sym:'Mg', pos:[0.25,0.5,0]},{sym:'Mg', pos:[0.75,0.5,0]},
+      {sym:'Mg', pos:[0,0,0.5]},{sym:'Mg', pos:[0.5,0,0.5]},
+      {sym:'Si', pos:[0,0.33,0.36]},{sym:'Si', pos:[0.5,0.33,0.36]},
+      {sym:'Si', pos:[0,0.67,0.36]},{sym:'Si', pos:[0.5,0.67,0.36]},
+      {sym:'O', pos:[0,0,0.27]},{sym:'O', pos:[0.5,0,0.27]},
+      {sym:'O', pos:[0.25,0.5,0.27]},{sym:'O', pos:[0.75,0.5,0.27]},
+      {sym:'O', pos:[0.17,0.17,0.42]},{sym:'O', pos:[0.67,0.17,0.42]},
+      {sym:'O', pos:[0.17,0.83,0.42]},{sym:'O', pos:[0.67,0.83,0.42]},
+    ],
+  },
+};
+
+// ── Gallery scene state ────────────────────────────────────
+let galleryScene = null;
+let galleryRenderer = null;
+let galleryCamera = null;
+let galleryAnimId = null;
+let galleryPointer = { down: false, x: 0, y: 0, btn: 0 };
+let galleryTheta = 0.3, galleryPhi = 0.5, galleryRadius = 4.5;
+let galleryMineralGroup = null;
+let galleryInited = false;
+let galleryCurrentMineral = null;
+let galleryTHREE = null;
+let galleryAtomMeshes = []; // [{mesh, sym, worldPos}]
+let galleryAutoRotate = true;
+
+function initGallery() {
+  if (galleryInited) return;
+  galleryInited = true;
+
+  // Dynamically import Three.js from CDN
+  import('https://cdn.jsdelivr.net/npm/three@0.176.0/build/three.module.js').then(THREE => {
+    const canvas = document.getElementById('gallery3d');
+    const viewport = document.getElementById('galleryViewport');
+
+    const W = viewport.clientWidth || 700;
+    const H = Math.max(viewport.clientHeight, 520);
+    canvas.width  = W;
+    canvas.height = H;
+
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setSize(W, H);
+    renderer.setClearColor(0x0c0c0e, 1);
+    galleryRenderer = renderer;
+
+    const scene = new THREE.Scene();
+    galleryScene = scene;
+
+    const camera = new THREE.PerspectiveCamera(42, W / H, 0.1, 100);
+    camera.position.set(0, 0, galleryRadius);
+    galleryCamera = camera;
+
+    // Lights
+    const ambient = new THREE.AmbientLight(0xffffff, 0.55);
+    scene.add(ambient);
+    const dir1 = new THREE.DirectionalLight(0xffffff, 0.9);
+    dir1.position.set(5, 8, 5);
+    scene.add(dir1);
+    const dir2 = new THREE.DirectionalLight(0x8090ff, 0.35);
+    dir2.position.set(-4, -3, -2);
+    scene.add(dir2);
+
+    // Build picker tiles
+    buildGalleryPicker(THREE);
+
+    // Resize observer
+    const ro = new ResizeObserver(() => {
+      const nw = viewport.clientWidth;
+      const nh = viewport.clientHeight;
+      if (nw > 0 && nh > 0) {
+        renderer.setSize(nw, nh);
+        camera.aspect = nw / nh;
+        camera.updateProjectionMatrix();
+      }
+    });
+    ro.observe(viewport);
+
+    // Mouse orbit
+    canvas.addEventListener('mousedown', e => {
+      galleryPointer.down = true; galleryPointer.x = e.clientX; galleryPointer.y = e.clientY; galleryPointer.btn = e.button;
+      e.preventDefault();
+    });
+    window.addEventListener('mousemove', e => {
+      if (!galleryPointer.down) return;
+      const dx = e.clientX - galleryPointer.x;
+      const dy = e.clientY - galleryPointer.y;
+      galleryPointer.x = e.clientX; galleryPointer.y = e.clientY;
+      if (galleryPointer.btn === 2) {
+        // right-drag: pan
+        const right = new THREE.Vector3().crossVectors(camera.getWorldDirection(new THREE.Vector3()), camera.up).normalize();
+        camera.position.addScaledVector(right, -dx * 0.003 * galleryRadius);
+        camera.position.addScaledVector(camera.up, dy * 0.003 * galleryRadius);
+      } else {
+        galleryTheta -= dx * 0.008;
+        galleryPhi   = Math.max(0.1, Math.min(Math.PI - 0.1, galleryPhi - dy * 0.008));
+        updateGalleryCameraOrbit(camera);
+      }
+    });
+    window.addEventListener('mouseup', () => { galleryPointer.down = false; });
+    canvas.addEventListener('wheel', e => {
+      galleryRadius = Math.max(1.5, Math.min(14, galleryRadius + e.deltaY * 0.008));
+      updateGalleryCameraOrbit(camera);
+      e.preventDefault();
+    }, { passive: false });
+    canvas.addEventListener('contextmenu', e => e.preventDefault());
+
+    // Touch orbit
+    let lastTouch = null;
+    canvas.addEventListener('touchstart', e => {
+      if (e.touches.length === 1) lastTouch = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+    }, { passive: true });
+    canvas.addEventListener('touchmove', e => {
+      if (e.touches.length === 1 && lastTouch) {
+        const dx = e.touches[0].clientX - lastTouch.x;
+        const dy = e.touches[0].clientY - lastTouch.y;
+        lastTouch = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+        galleryTheta -= dx * 0.01;
+        galleryPhi = Math.max(0.1, Math.min(Math.PI - 0.1, galleryPhi - dy * 0.01));
+        updateGalleryCameraOrbit(camera);
+      }
+    }, { passive: true });
+    canvas.addEventListener('touchend', () => { lastTouch = null; });
+
+    // Animate
+    function animate() {
+      galleryAnimId = requestAnimationFrame(animate);
+      // Auto-rotate slowly when idle
+      galleryTheta += 0.004;
+      updateGalleryCameraOrbit(camera);
+      renderer.render(scene, camera);
+    }
+    animate();
+
+    // Store THREE reference for toolbar reload
+    galleryTHREE = THREE;
+
+    // Atom hover popup (raycasting)
+    const raycaster = new THREE.Raycaster();
+    const mouse2D = new THREE.Vector2();
+    canvas.addEventListener('mousemove', e => {
+      if (galleryPointer.down) return;
+      const rect = canvas.getBoundingClientRect();
+      mouse2D.x = ((e.clientX - rect.left) / canvas.clientWidth) * 2 - 1;
+      mouse2D.y = -((e.clientY - rect.top) / canvas.clientHeight) * 2 + 1;
+      raycaster.setFromCamera(mouse2D, galleryCamera);
+      const meshes = galleryAtomMeshes.map(a => a.mesh);
+      const hits = raycaster.intersectObjects(meshes, false);
+      const popup = document.getElementById('atomPopup');
+      if (hits.length > 0) {
+        const sym = hits[0].object.userData.sym;
+        const ad = ATOM_DATA[sym] || {};
+        document.getElementById('apSym').textContent = sym;
+        document.getElementById('apName').textContent = ad.name || '—';
+        document.getElementById('apZ').textContent = ad.Z || '—';
+        document.getElementById('apOx').textContent = ad.ox || '—';
+        document.getElementById('apCN').textContent = ad.cn || '—';
+        document.getElementById('apR').textContent = ad.r || '—';
+        document.getElementById('apEN').textContent = ad.en || '—';
+        popup.style.display = 'block';
+        popup.style.left = (e.clientX - rect.left + 14) + 'px';
+        popup.style.top  = (e.clientY - rect.top  - 10) + 'px';
+      } else {
+        popup.style.display = 'none';
+      }
+    });
+    canvas.addEventListener('mouseleave', () => { document.getElementById('atomPopup').style.display = 'none'; });
+
+    // Toolbar: bonds/poly/supercell checkboxes reload mineral
+    ['gtbBonds','gtbPoly','gtbSupercell'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.addEventListener('change', () => {
+        if (galleryCurrentMineral) loadGalleryMineral(THREE, galleryCurrentMineral);
+      });
+    });
+
+    // Screenshot button
+    const ssBtn = document.getElementById('gtbScreenshot');
+    if (ssBtn) ssBtn.addEventListener('click', () => {
+      renderer.render(scene, camera);
+      const link = document.createElement('a');
+      link.download = `mineral-${Date.now()}.png`;
+      link.href = renderer.domElement.toDataURL();
+      link.click();
+    });
+
+    // Reset button
+    const resetBtn = document.getElementById('gtbReset');
+    if (resetBtn) resetBtn.addEventListener('click', () => {
+      galleryTheta = 0.3; galleryPhi = 0.9;
+      if (galleryCurrentMineral) galleryRadius = (CELL_DATA[galleryCurrentMineral.mineral_id]?.a || 2.0) * 2.4;
+      updateGalleryCameraOrbit(galleryCamera);
+    });
+
+    // Load first mineral
+    const first = MINERALS[0];
+    loadGalleryMineral(THREE, first);
+    highlightGalleryTile(first.mineral_id);
+
+  }).catch(err => {
+    console.error('Three.js load failed:', err);
+    document.getElementById('galleryViewport').innerHTML =
+      '<div class="gallery-placeholder">3D viewer unavailable (requires internet for Three.js CDN)</div>';
+  });
+}
+
+function updateGalleryCameraOrbit(camera) {
+  const target = new (camera.position.constructor)();
+  if (galleryMineralGroup) {
+    // orbit around scene center (group center)
+  }
+  camera.position.x = galleryRadius * Math.sin(galleryPhi) * Math.sin(galleryTheta);
+  camera.position.y = galleryRadius * Math.cos(galleryPhi);
+  camera.position.z = galleryRadius * Math.sin(galleryPhi) * Math.cos(galleryTheta);
+  camera.lookAt(0, 0, 0);
+}
+
+function buildGalleryPicker(THREE) {
+  const picker = document.getElementById('galleryPicker');
+  picker.innerHTML = '';
+  MINERALS.forEach(m => {
+    const tile = document.createElement('div');
+    tile.className = 'gallery-tile';
+    tile.dataset.mineralId = m.mineral_id;
+    tile.innerHTML = `
+      <div class="gt-name">${m.name}</div>
+      <div class="gt-formula">${m.ideal_formula}</div>
+      <span class="gt-badge ${m.crystal_system}">${m.crystal_system}</span>
+    `;
+    tile.addEventListener('click', () => {
+      loadGalleryMineral(THREE, m);
+      highlightGalleryTile(m.mineral_id);
+    });
+    picker.appendChild(tile);
+  });
+}
+
+function highlightGalleryTile(mineralId) {
+  document.querySelectorAll('.gallery-tile').forEach(t => {
+    t.classList.toggle('active', t.dataset.mineralId === mineralId);
+  });
+  // Scroll active tile into view
+  const active = document.querySelector(`.gallery-tile[data-mineral-id="${mineralId}"]`);
+  if (active) active.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+}
+
+function loadGalleryMineral(THREE, mineral) {
+  if (!galleryScene) return;
+  galleryCurrentMineral = mineral;
+  galleryAtomMeshes = [];
+
+  // Remove previous mineral group
+  if (galleryMineralGroup) {
+    galleryScene.remove(galleryMineralGroup);
+    galleryMineralGroup.traverse(obj => {
+      if (obj.geometry) obj.geometry.dispose();
+      if (obj.material) { if (Array.isArray(obj.material)) obj.material.forEach(m=>m.dispose()); else obj.material.dispose(); }
+    });
+    galleryMineralGroup = null;
+  }
+
+  const group = new THREE.Group();
+  galleryScene.add(group);
+  galleryMineralGroup = group;
+
+  const cellDef = CELL_DATA[mineral.mineral_id];
+  const cellSize = cellDef?.a || 2.0;
+  const system   = mineral.crystal_system;
+  const usedElems = new Map();
+
+  const doSupercell = document.getElementById('gtbSupercell')?.checked;
+  const doBonds     = document.getElementById('gtbBonds')?.checked;
+  const doPoly      = document.getElementById('gtbPoly')?.checked;
+
+  // Collect atoms (optionally supercell 2×2×2)
+  const repeats = doSupercell ? [[0,0,0],[1,0,0],[0,1,0],[0,0,1],[1,1,0],[1,0,1],[0,1,1],[1,1,1]] : [[0,0,0]];
+  const scaleS  = doSupercell ? 0.5 : 1.0;
+  const allAtomPos = []; // {sym, x, y, z}
+
+  const baseAtoms = cellDef?.atoms || fallbackAtoms(mineral);
+
+  repeats.forEach(([rx,ry,rz]) => {
+    baseAtoms.forEach(({sym, pos}) => {
+      const [fx, fy, fz] = pos;
+      const x = ((fx + rx) * scaleS - 0.5) * cellSize;
+      const y = ((fy + ry) * scaleS - 0.5) * cellSize;
+      const z = ((fz + rz) * scaleS - 0.5) * cellSize;
+      allAtomPos.push({sym, x, y, z});
+    });
+  });
+
+  // Build cell frame
+  buildUnitCellFrame(THREE, group, doSupercell ? cellSize : cellSize, system, doSupercell ? 2 : 1);
+
+  // Build bonds (cylinder sticks)
+  if (doBonds) {
+    const bondMat = new THREE.MeshPhongMaterial({color:0x556677, shininess:30, transparent:true, opacity:0.7});
+    for (let i = 0; i < allAtomPos.length; i++) {
+      for (let j = i+1; j < allAtomPos.length; j++) {
+        const a = allAtomPos[i], b = allAtomPos[j];
+        const dx = b.x-a.x, dy = b.y-a.y, dz = b.z-a.z;
+        const dist = Math.sqrt(dx*dx+dy*dy+dz*dz);
+        const cutoff = bondCutoff(a.sym, b.sym) * (doSupercell ? 0.5 : 1.0) * (cellSize / 2.0);
+        if (dist < cutoff && dist > 0.05) {
+          const geo = new THREE.CylinderGeometry(0.025, 0.025, dist, 8, 1);
+          const mesh = new THREE.Mesh(geo, bondMat.clone());
+          mesh.position.set((a.x+b.x)/2, (a.y+b.y)/2, (a.z+b.z)/2);
+          // Align cylinder to bond direction
+          const dir = new THREE.Vector3(dx,dy,dz).normalize();
+          mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0), dir);
+          group.add(mesh);
+        }
+      }
+    }
+  }
+
+  // Build polyhedra (translucent hulls around center atoms)
+  if (doPoly) {
+    const polyElems = Object.keys(POLY_COLOR);
+    polyElems.forEach(centerSym => {
+      allAtomPos.filter(a => a.sym === centerSym).forEach(center => {
+        const neighbors = allAtomPos.filter(b => {
+          if (b === center) return false;
+          const dx=b.x-center.x, dy=b.y-center.y, dz=b.z-center.z;
+          const d = Math.sqrt(dx*dx+dy*dy+dz*dz);
+          const cut = bondCutoff(centerSym, b.sym) * (doSupercell ? 0.5 : 1.0) * (cellSize / 2.0);
+          return d < cut * 1.15;
+        });
+        if (neighbors.length >= 3) {
+          // Convex hull via simple approach: create sphere at each vertex
+          const polyMat = new THREE.MeshPhongMaterial({
+            color: POLY_COLOR[centerSym],
+            transparent: true, opacity: 0.18,
+            side: THREE.DoubleSide, depthWrite: false,
+          });
+          // Draw lines from center to neighbors as visual stand-in
+          neighbors.forEach(n => {
+            const d = Math.sqrt((n.x-center.x)**2+(n.y-center.y)**2+(n.z-center.z)**2);
+            const geo = new THREE.CylinderGeometry(0.04, 0.04, d, 6, 1);
+            const mesh = new THREE.Mesh(geo, new THREE.MeshPhongMaterial({color:POLY_COLOR[centerSym],transparent:true,opacity:0.35,depthWrite:false}));
+            mesh.position.set((center.x+n.x)/2,(center.y+n.y)/2,(center.z+n.z)/2);
+            const dir = new THREE.Vector3(n.x-center.x,n.y-center.y,n.z-center.z).normalize();
+            mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0), dir);
+            group.add(mesh);
+          });
+        }
+      });
+    });
+  }
+
+  // Atom spheres
+  const sphereGeo = new THREE.SphereGeometry(1, 20, 16);
+
+  allAtomPos.forEach(({sym, x, y, z}) => {
+    const r = elemRadius(sym) * (doSupercell ? 0.7 : 1.0);
+    const col = elemColor(sym);
+    if (!usedElems.has(sym)) usedElems.set(sym, col);
+
+    const mat = new THREE.MeshPhongMaterial({color:col, shininess:80, specular:0x444444});
+    const mesh = new THREE.Mesh(sphereGeo, mat);
+    mesh.scale.setScalar(r);
+    mesh.position.set(x, y, z);
+    mesh.userData = {sym, x, y, z};
+    group.add(mesh);
+    galleryAtomMeshes.push({mesh, sym, x, y, z});
+  });
+
+  // Update overlay text
+  document.getElementById('galleryName').textContent = mineral.name;
+  document.getElementById('galleryMeta').innerHTML =
+    `${mineral.ideal_formula} &nbsp;·&nbsp; ${mineral.crystal_system} &nbsp;·&nbsp; ${mineral.space_group}`;
+
+  // Build legend
+  const legEl = document.getElementById('galleryLegend');
+  legEl.innerHTML = '';
+  usedElems.forEach((col, sym) => {
+    const hexStr = '#' + col.toString(16).padStart(6, '0');
+    legEl.innerHTML += `<div class="legend-item"><div class="legend-dot" style="background:${hexStr}"></div>${sym}</div>`;
+  });
+
+  // Structure metadata panel
+  const smEl = document.getElementById('structMeta');
+  const gr = GLAZE_ROLE[mineral.mineral_id];
+  smEl.innerHTML = `
+    <div class="sm-item"><span class="sm-label">Atoms/cell</span><span class="sm-value">${baseAtoms.length}</span></div>
+    <div class="sm-item"><span class="sm-label">Cell size</span><span class="sm-value">${cellSize} Å</span></div>
+    <div class="sm-item"><span class="sm-label">System</span><span class="sm-value">${system}</span></div>
+    <div class="sm-item"><span class="sm-label">Space group</span><span class="sm-value">${mineral.space_group || '—'}</span></div>
+    ${gr ? `<div class="sm-item"><span class="sm-label">Glaze role</span><span class="sm-value" title="${gr.note}">${gr.chip}</span></div>` : ''}
+    ${gr ? `<div class="sm-item" style="max-width:320px"><span class="sm-label">Ceramics note</span><span class="sm-value" style="font-size:11px;color:var(--muted)">${gr.note}</span></div>` : ''}
+  `;
+
+  // Reset camera
+  galleryRadius = cellSize * (doSupercell ? 4.0 : 2.4);
+  updateGalleryCameraOrbit(galleryCamera);
+  galleryTheta = 0.3; galleryPhi = 0.9;
+  galleryAutoRotate = true;
+}
+
+// ═══════════════════════════════════════════════════════════
+// P-T STABILITY DIAGRAM
+// ═══════════════════════════════════════════════════════════
+
+let ptActiveMineralId = null;
+
+function initPTDiagram() {
+  const canvas = document.getElementById('ptCanvas');
+  if (!canvas) return;
+
+  // Size canvas to parent width
+  const panel = document.getElementById('panel-pt');
+  canvas.width  = Math.min(840, panel.clientWidth - 32 || 740);
+  canvas.height = 480;
+
+  // Build mineral tag buttons (only minerals that have PT_STABILITY entries)
+  const tagContainer = document.getElementById('ptEnvFilter');
+  if (tagContainer && tagContainer.children.length === 1) { // 'All' only = not yet built
+    Object.keys(PT_STABILITY).forEach(id => {
+      const m = MINERALS.find(x => x.mineral_id === id);
+      if (!m) return;
+      const btn = document.createElement('button');
+      btn.className = 'para-env-btn';
+      btn.dataset.id = id;
+      btn.textContent = m.name;
+      btn.addEventListener('click', () => {
+        if (ptActiveMineralId === id) {
+          ptActiveMineralId = null;
+          btn.classList.remove('active');
+        } else {
+          ptActiveMineralId = id;
+          document.querySelectorAll('#ptEnvFilter .para-env-btn').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          const stab = PT_STABILITY[id];
+          document.getElementById('ptInfo').innerHTML =
+            `<strong>${m.name}</strong>: T ${stab.T[0]}–${stab.T[1]}°C · P ${stab.P[0]}–${stab.P[1]} GPa<br>
+            <span style="color:var(--muted)">${stab.note}</span>`;
+        }
+        drawPTDiagram();
+      });
+      tagContainer.appendChild(btn);
+    });
+    // 'All' button clears
+    tagContainer.querySelector('[data-env="all"]').addEventListener('click', () => {
+      ptActiveMineralId = null;
+      document.querySelectorAll('#ptEnvFilter .para-env-btn').forEach(b => b.classList.remove('active'));
+      tagContainer.querySelector('[data-env="all"]').classList.add('active');
+      document.getElementById('ptInfo').textContent = 'Select a mineral tag to highlight its P-T stability range.';
+      drawPTDiagram();
+    });
+  }
+
+  // Build legend
+  const legEl = document.getElementById('ptLegend');
+  if (legEl) {
+    legEl.innerHTML = PT_FACIES.map(f =>
+      `<div style="display:inline-flex;align-items:center;gap:5px;margin:2px 8px 2px 0">
+        <div style="width:14px;height:14px;background:${f.color};border-radius:2px"></div>
+        <span style="font-size:11px;color:var(--muted)">${f.name}</span>
+      </div>`
+    ).join('');
+  }
+
+  drawPTDiagram();
+}
+
+function drawPTDiagram() {
+  const canvas = document.getElementById('ptCanvas');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width, H = canvas.height;
+  const PAD = {l:60, r:20, t:20, b:50};
+  const T_MAX = 900, P_MAX = 3.0;
+
+  function tx(T) { return PAD.l + (T / T_MAX) * (W - PAD.l - PAD.r); }
+  function py(P) { return H - PAD.b - (P / P_MAX) * (H - PAD.t - PAD.b); }
+
+  ctx.clearRect(0, 0, W, H);
+  ctx.fillStyle = '#0c0c0e'; ctx.fillRect(0, 0, W, H);
+
+  // Draw facies regions
+  PT_FACIES.forEach(f => {
+    ctx.fillStyle = f.color;
+    ctx.beginPath();
+    f.poly.forEach(([T, P], i) => i === 0 ? ctx.moveTo(tx(T), py(P)) : ctx.lineTo(tx(T), py(P)));
+    ctx.closePath(); ctx.fill();
+
+    // Label at centroid
+    const cx = f.poly.reduce((s,[T])=>s+T,0) / f.poly.length;
+    const cp = f.poly.reduce((s,[,P])=>s+P,0) / f.poly.length;
+    ctx.fillStyle = 'rgba(255,255,255,0.65)'; ctx.font = '10px IBM Plex Mono,monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText(f.name, tx(cx), py(cp)+4);
+  });
+
+  // Grid
+  ctx.strokeStyle = 'rgba(255,255,255,0.07)'; ctx.lineWidth = 1;
+  for (let T = 0; T <= T_MAX; T += 100) {
+    ctx.beginPath(); ctx.moveTo(tx(T), PAD.t); ctx.lineTo(tx(T), H - PAD.b); ctx.stroke();
+  }
+  for (let P = 0; P <= P_MAX; P += 0.5) {
+    ctx.beginPath(); ctx.moveTo(PAD.l, py(P)); ctx.lineTo(W - PAD.r, py(P)); ctx.stroke();
+  }
+
+  // Axes
+  ctx.strokeStyle = 'rgba(255,255,255,0.4)'; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.moveTo(PAD.l, PAD.t); ctx.lineTo(PAD.l, H - PAD.b); ctx.lineTo(W - PAD.r, H - PAD.b); ctx.stroke();
+
+  // Tick labels
+  ctx.fillStyle = 'rgba(255,255,255,0.55)'; ctx.font = '11px IBM Plex Mono,monospace';
+  ctx.textAlign = 'center';
+  for (let T = 0; T <= T_MAX; T += 100) {
+    ctx.fillText(T + '°', tx(T), H - PAD.b + 16);
+  }
+  ctx.textAlign = 'right';
+  for (let P = 0; P <= P_MAX; P += 0.5) {
+    ctx.fillText(P.toFixed(1), PAD.l - 5, py(P) + 4);
+  }
+
+  // Axis labels
+  ctx.save(); ctx.translate(14, H/2); ctx.rotate(-Math.PI/2);
+  ctx.fillStyle = 'rgba(255,255,255,0.4)'; ctx.font = '12px IBM Plex Sans,sans-serif'; ctx.textAlign = 'center';
+  ctx.fillText('Pressure (GPa)', 0, 0); ctx.restore();
+  ctx.textAlign = 'center'; ctx.fillStyle = 'rgba(255,255,255,0.4)'; ctx.font = '12px IBM Plex Sans,sans-serif';
+  ctx.fillText('Temperature (°C)', PAD.l + (W - PAD.l - PAD.r)/2, H - 5);
+
+  // Highlight active mineral stability box
+  if (ptActiveMineralId && PT_STABILITY[ptActiveMineralId]) {
+    const stab = PT_STABILITY[ptActiveMineralId];
+    const x1 = tx(stab.T[0]), y1 = py(stab.P[1]);
+    const x2 = tx(stab.T[1]), y2 = py(stab.P[0]);
+    ctx.strokeStyle = '#ffcc44'; ctx.lineWidth = 2.5;
+    ctx.strokeRect(x1, y1, x2 - x1, y2 - y1);
+    ctx.fillStyle = 'rgba(255,204,68,0.12)';
+    ctx.fillRect(x1, y1, x2 - x1, y2 - y1);
+    // Label
+    const m = MINERALS.find(x => x.mineral_id === ptActiveMineralId);
+    if (m) {
+      ctx.fillStyle = '#ffcc44'; ctx.font = 'bold 12px IBM Plex Mono,monospace'; ctx.textAlign = 'center';
+      ctx.fillText(m.name, (x1 + x2)/2, y1 - 5);
+    }
+  }
+}
+
+// ═══════════════════════════════════════════════════════════
+// PARAGENESIS GRAPH
+// ═══════════════════════════════════════════════════════════
+
+function initParaGraph() {
+  const canvas = document.getElementById('paraCanvas');
+  if (!canvas) return;
+  const panel = document.getElementById('panel-para');
+  canvas.width  = Math.min(900, panel.clientWidth - 32 || 860);
+  canvas.height = 560;
+
+  // Wire env filter buttons
+  document.querySelectorAll('#paraEnvFilter .para-env-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('#paraEnvFilter .para-env-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      drawParaGraph(btn.dataset.env || 'all');
+    });
+  });
+
+  drawParaGraph('all');
+
+  // Click to find nearest node
+  canvas.addEventListener('click', e => {
+    const nodes = canvas._paraNodes;
+    if (!nodes) return;
+    const rect = canvas.getBoundingClientRect();
+    const mx = (e.clientX - rect.left) * (canvas.width / rect.width);
+    const my = (e.clientY - rect.top) * (canvas.height / rect.height);
+    let closest = null, closestD = Infinity;
+    nodes.forEach(n => {
+      const d = Math.hypot(n.x - mx, n.y - my);
+      if (d < closestD) { closestD = d; closest = n; }
+    });
+    if (closest && closestD < 30) {
+      const env = document.querySelector('#paraEnvFilter .para-env-btn.active')?.dataset.env || 'all';
+      const edges = env === 'all' ? PARAGENESIS_EDGES : PARAGENESIS_EDGES.filter(e => e.env === env);
+      const assoc = edges.filter(e => e.a === closest.id || e.b === closest.id).map(e => {
+        const otherId = e.a === closest.id ? e.b : e.a;
+        const other = MINERALS.find(m => m.mineral_id === otherId);
+        return `${other?.name || otherId} (${e.env}, ×${e.w})`;
+      }).join(' · ');
+      document.getElementById('paraInfo').innerHTML =
+        `<strong>${closest.name}</strong> co-occurs with: ${assoc || 'no edges in this filter'}`;
+    }
+  });
+}
+
+function drawParaGraph(envFilter) {
+  const canvas = document.getElementById('paraCanvas');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width, H = canvas.height;
+
+  const edges = envFilter === 'all' ? PARAGENESIS_EDGES : PARAGENESIS_EDGES.filter(e => e.env === envFilter);
+
+  // Collect unique nodes
+  const nodeSet = new Set();
+  edges.forEach(e => { nodeSet.add(e.a); nodeSet.add(e.b); });
+  if (nodeSet.size === 0) {
+    ctx.clearRect(0,0,W,H); ctx.fillStyle='#0c0c0e'; ctx.fillRect(0,0,W,H);
+    ctx.fillStyle='var(--muted)'; ctx.font='14px IBM Plex Mono,monospace'; ctx.textAlign='center';
+    ctx.fillText('No edges for this environment filter', W/2, H/2);
+    return;
+  }
+
+  const nodes = [...nodeSet].map(id => {
+    const m = MINERALS.find(x => x.mineral_id === id);
+    return { id, name: m?.name || id.replace('MIN-',''), system: m?.crystal_system || 'cubic',
+      x: 40 + Math.random() * (W - 80), y: 40 + Math.random() * (H - 80) };
+  });
+
+  // Force-directed layout (200 iterations)
+  for (let iter = 0; iter < 200; iter++) {
+    // Repulsion
+    for (let i = 0; i < nodes.length; i++) {
+      for (let j = i + 1; j < nodes.length; j++) {
+        const dx = nodes[i].x - nodes[j].x, dy = nodes[i].y - nodes[j].y;
+        const d = Math.max(1, Math.sqrt(dx*dx + dy*dy));
+        const f = 2500 / (d * d);
+        nodes[i].x += dx/d*f; nodes[i].y += dy/d*f;
+        nodes[j].x -= dx/d*f; nodes[j].y -= dy/d*f;
+      }
+    }
+    // Spring attraction
+    edges.forEach(e => {
+      const a = nodes.find(n => n.id === e.a), b = nodes.find(n => n.id === e.b);
+      if (!a || !b) return;
+      const dx = b.x - a.x, dy = b.y - a.y;
+      const d = Math.max(1, Math.sqrt(dx*dx + dy*dy));
+      const f = (d - 100) * 0.008 * e.w;
+      a.x += dx/d*f; a.y += dy/d*f;
+      b.x -= dx/d*f; b.y -= dy/d*f;
+    });
+    // Clamp to canvas
+    nodes.forEach(n => {
+      n.x = Math.max(36, Math.min(W - 36, n.x));
+      n.y = Math.max(20, Math.min(H - 20, n.y));
+    });
+  }
+
+  // Draw
+  ctx.clearRect(0, 0, W, H);
+  ctx.fillStyle = '#0c0c0e'; ctx.fillRect(0, 0, W, H);
+
+  const ENV_COLOR = {
+    igneous:'#e06050', metamorphic:'#5080e0', sedimentary:'#50c070',
+    hydrothermal:'#e0b030', pegmatite:'#c060e0'
+  };
+  const SYS_COLOR = {
+    cubic:'#e0c040', trigonal:'#40b080', hexagonal:'#4080e0',
+    tetragonal:'#a060d0', orthorhombic:'#e08040', monoclinic:'#60c0c0', triclinic:'#c06060'
+  };
+
+  // Edges
+  edges.forEach(e => {
+    const a = nodes.find(n => n.id === e.a), b = nodes.find(n => n.id === e.b);
+    if (!a || !b) return;
+    ctx.strokeStyle = ENV_COLOR[e.env] || '#555'; ctx.lineWidth = e.w * 0.55; ctx.globalAlpha = 0.45;
+    ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+  });
+  ctx.globalAlpha = 1;
+
+  // Nodes
+  nodes.forEach(n => {
+    const col = SYS_COLOR[n.system] || '#888';
+    ctx.fillStyle = col; ctx.beginPath(); ctx.arc(n.x, n.y, 7, 0, Math.PI*2); ctx.fill();
+    ctx.fillStyle = 'rgba(0,0,0,0.5)'; ctx.beginPath(); ctx.arc(n.x, n.y, 7, 0, Math.PI*2); ctx.fill();
+    ctx.fillStyle = col; ctx.beginPath(); ctx.arc(n.x, n.y, 6, 0, Math.PI*2); ctx.fill();
+    // Label
+    ctx.fillStyle = 'rgba(255,255,255,0.85)'; ctx.font = '9px IBM Plex Mono,monospace'; ctx.textAlign = 'left';
+    const label = n.name.split(' ').slice(0,2).join(' ');
+    ctx.fillText(label, n.x + 9, n.y + 3);
+  });
+
+  canvas._paraNodes = nodes;
+}
+
+function buildUnitCellFrame(THREE, group, size, system) {
+  const mat = new THREE.LineBasicMaterial({ color: 0x334455, linewidth: 1, transparent: true, opacity: 0.55 });
+
+  // For non-cubic systems we shear the box slightly
+  let shearX = 0, shearZ = 0;
+  if (system === 'monoclinic') shearX = size * 0.12;  // β ≈ 116° approx
+  if (system === 'triclinic')  { shearX = size * 0.1; shearZ = size * 0.08; }
+
+  // 8 corners: convert fractional 0/1 to scene coords with optional shear
+  function corner(fx, fy, fz) {
+    return new THREE.Vector3(
+      (fx - 0.5) * size + fy * shearX,
+      (fy - 0.5) * size,
+      (fz - 0.5) * size + fy * shearZ
+    );
+  }
+
+  const corners = [
+    corner(0,0,0), corner(1,0,0), corner(1,1,0), corner(0,1,0),
+    corner(0,0,1), corner(1,0,1), corner(1,1,1), corner(0,1,1),
+  ];
+
+  // 12 edges of the box
+  const edges = [
+    [0,1],[1,2],[2,3],[3,0],  // bottom face
+    [4,5],[5,6],[6,7],[7,4],  // top face
+    [0,4],[1,5],[2,6],[3,7],  // verticals
+  ];
+
+  // For hexagonal/trigonal: replace box with hexagonal prism outline
+  if (system === 'hexagonal' || system === 'trigonal') {
+    buildHexFrame(THREE, group, size, mat);
+    return;
+  }
+
+  edges.forEach(([a, b]) => {
+    const pts = [corners[a], corners[b]];
+    const geo = new THREE.BufferGeometry().setFromPoints(pts);
+    group.add(new THREE.Line(geo, mat));
+  });
+}
+
+function buildHexFrame(THREE, group, size, mat) {
+  const r = size * 0.5;  // hex radius
+  const h = size * 0.55; // height
+  const n = 6;
+  const hexPts = Array.from({ length: n }, (_, i) => {
+    const a = (i / n) * Math.PI * 2;
+    return [Math.cos(a) * r, Math.sin(a) * r];
+  });
+
+  // Bottom + top hexagon + verticals
+  for (let i = 0; i < n; i++) {
+    const j = (i + 1) % n;
+    const [ax, ay] = hexPts[i], [bx, by] = hexPts[j];
+    const bot1 = new THREE.Vector3(ax, -h * 0.5, ay);
+    const bot2 = new THREE.Vector3(bx, -h * 0.5, by);
+    const top1 = new THREE.Vector3(ax,  h * 0.5, ay);
+    const top2 = new THREE.Vector3(bx,  h * 0.5, by);
+    const makeEdge = (p1, p2) => {
+      const geo = new THREE.BufferGeometry().setFromPoints([p1, p2]);
+      group.add(new THREE.Line(geo, mat));
+    };
+    makeEdge(bot1, bot2);
+    makeEdge(top1, top2);
+    makeEdge(bot1, top1);
+  }
+}
+
+// Fallback atom layout for any mineral not explicitly defined
+function fallbackAtoms(mineral) {
+  const elems = Object.keys(mineral.comp?.wt_pct_element || {}).slice(0, 5);
+  const positions = [
+    [0,0,0],[0.5,0.5,0],[0.5,0,0.5],[0,0.5,0.5],
+    [0.5,0.5,0.5],[0.25,0.25,0.25],[0.75,0.75,0.25],[0.25,0.75,0.75],
+  ];
+  const atoms = [];
+  elems.forEach((sym, i) => {
+    const count = Math.max(1, Math.round((mineral.comp.wt_pct_element[sym] / 20)));
+    for (let k = 0; k < Math.min(count, 3); k++) {
+      const pos = positions[(i * 3 + k) % positions.length];
+      atoms.push({ sym, pos: [...pos] });
+    }
+  });
+  return atoms;
+}
+
+// Build gallery picker + init when tab first opened
+tabs.forEach(tab => {
+  tab.addEventListener('click', () => {
+    if (tab.dataset.tab === 'gallery') {
+      // Slight delay so panel is visible before canvas measures
+      setTimeout(initGallery, 80);
+    }
+    if (tab.dataset.tab === 'specimens' && !specimensLoaded) loadSpecimens();
+    if (tab.dataset.tab === 'pt')   setTimeout(initPTDiagram, 60);
+    if (tab.dataset.tab === 'para') setTimeout(initParaGraph, 60);
+  });
+});
+
+// ═══════════════════════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════════════════════
+
+buildMineralFilters();
+buildRockFilters();
+buildAdvFilters();
+buildPresets();
+populateMineralSelect();
+renderMinerals();
+renderRocks();
+
+// Hash routing — supports #tab and #gallery/MIN-ID for mineral deep links
+function applyHash() {
+  const h = location.hash.replace('#', '');
+  if (!h) return;
+  const parts = h.split('/');
+  const tab = parts[0];
+  const mineralId = parts[1] || null;
+  const tabBtn = document.querySelector(`.nav-tab[data-tab="${tab}"]`);
+  if (tabBtn) {
+    tabBtn.click();
+    if (tab === 'gallery' && mineralId) {
+      // Wait for gallery init, then select mineral
+      const trySelect = () => {
+        const m = MINERALS.find(x => x.mineral_id === mineralId);
+        if (m && galleryTHREE) {
+          loadGalleryMineral(galleryTHREE, m);
+          highlightGalleryTile(mineralId);
+        } else {
+          setTimeout(trySelect, 200);
+        }
+      };
+      trySelect();
+    }
+  }
+}
+applyHash();
+window.addEventListener('hashchange', applyHash);
+</script>
+</body>
+</html>
