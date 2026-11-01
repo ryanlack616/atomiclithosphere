@@ -1,0 +1,15 @@
+__pycache__/
+*.pyc
+*.db-journal
+*.db-wal
+_*.py
+*.md
+schema.sql
+populate_compositions.py
+atomiclithosphere_project_master.json
+atomiclithosphere_v2_additions.json
+_data_export.json
+brit-ency.png
+cutaway-earth.jpg
+lithosphere.png
+.git/

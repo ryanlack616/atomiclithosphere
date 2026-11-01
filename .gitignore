@@ -3,3 +3,17 @@
 .env
 .env.*
 !.env.example
+
+# Python runtime artifacts
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Local SQLite runtime files
+*.db-journal
+*.db-wal
+*.db-shm
+
+# OS/editor files
+.DS_Store
+.vscode/

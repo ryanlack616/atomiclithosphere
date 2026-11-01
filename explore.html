@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Explore — AtomicLithosphere</title>
+  <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
   <style>
     @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@300;400;500;600;700&display=swap');
 
@@ -21,6 +22,8 @@
       --blue: #5a8fb8;
       --line: rgba(168, 160, 151, 0.15);
       --line2: rgba(168, 160, 151, 0.08);
+      --border: var(--line);
+      --fg: var(--text);
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -41,14 +44,17 @@
       background: rgba(12,12,14,0.92);
       backdrop-filter: blur(14px);
       border-bottom: 1px solid var(--line);
+      min-width: 0;
+      overflow: hidden;
     }
     .logo {
       font-family: 'IBM Plex Mono', monospace;
       font-weight: 600; font-size: 15px;
       letter-spacing: 0.04em; color: var(--accent);
       text-decoration: none; margin-right: auto;
+      flex-shrink: 0;
     }
-    .nav-tabs { display: flex; gap: 4px; }
+    .nav-tabs { display: flex; gap: 4px; min-width: 0; flex: 1 1 auto; }
     .nav-tab {
       font-family: 'IBM Plex Mono', monospace;
       font-size: 12px; padding: 6px 14px;
@@ -57,6 +63,7 @@
       border: 1px solid transparent;
       transition: all 0.2s;
       text-transform: uppercase; letter-spacing: 0.06em;
+      flex-shrink: 0;
     }
     .nav-tab:hover { color: var(--text); background: var(--surface); }
     .nav-tab.active {
@@ -426,6 +433,14 @@
       white-space: nowrap; transition: opacity 0.2s;
     }
     .btn-add:hover { opacity: 0.85; }
+    .write-token {
+      width: 180px; min-width: 140px;
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 11px; padding: 7px 10px;
+      background: var(--surface); color: var(--text);
+      border: 1px solid var(--line); border-radius: 6px;
+    }
+    .write-token:focus { outline: none; border-color: var(--copper); }
     .btn-del {
       font-family: 'IBM Plex Mono', monospace;
       font-size: 11px; padding: 5px 10px;
@@ -850,9 +865,16 @@
 
     /* ── RESPONSIVE ── */
     @media (max-width: 700px) {
-      .mineral-grid, .rock-grid { grid-template-columns: 1fr; }
+      nav { padding-left: 12px; padding-right: 12px; gap: 8px; }
+      .logo { font-size: 13px; }
+      .nav-tabs { overflow-x: auto; scrollbar-width: none; }
+      .nav-tabs::-webkit-scrollbar { display: none; }
+      .mineral-grid, .rock-grid, .spec-grid { grid-template-columns: minmax(0, 1fr); }
+      .mineral-card, .rock-card, .spec-card { min-width: 0; }
+      .mc-header, .rc-header { flex-wrap: wrap; }
+      .mc-formula { overflow-wrap: anywhere; }
+      .write-token { flex: 1 1 160px; width: auto; }
       .detail-grid { grid-template-columns: 1fr; }
-      .nav-tabs { overflow-x: auto; }
     }
   </style>
 </head>
@@ -919,6 +941,7 @@
       <div class="spec-toolbar">
         <div class="filters" id="specimenFilters"></div>
         <span class="api-status loading" id="apiStatus">connecting…</span>
+        <input class="write-token" id="writeToken" type="password" autocomplete="off" placeholder="Write token (optional)" aria-label="Specimen write token" />
         <button class="btn-add" id="btnAddSpecimen">+ Add Specimen</button>
       </div>
       <div class="spec-grid" id="specimenGrid"></div>
@@ -947,7 +970,7 @@
               <div class="gallery-mineral-meta" id="galleryMeta"></div>
             </div>
             <div class="gallery-legend" id="galleryLegend"></div>
-            <div class="gallery-hint">drag · scroll to zoom · click atom for info</div>
+            <div class="gallery-hint">drag · scroll to zoom · hover atom for info</div>
             <!-- Atom popup -->
             <div id="atomPopup">
               <div class="ap-sym" id="apSym"></div>
@@ -1151,72 +1174,66 @@ const OXIDE_COLORS = {
 const ATOMIC_MASS = {H:1.008,He:4.0026,Li:6.941,Be:9.0122,B:10.81,C:12.011,N:14.007,O:15.999,F:18.998,Ne:20.18,Na:22.99,Mg:24.305,Al:26.982,Si:28.086,P:30.974,S:32.06,Cl:35.45,Ar:39.948,K:39.098,Ca:40.078,Ti:47.867,V:50.942,Cr:51.996,Mn:54.938,Fe:55.845,Co:58.933,Ni:58.693,Cu:63.546,Zn:65.38,Ga:69.723,Ge:72.63,As:74.922,Se:78.971,Br:79.904,Rb:85.468,Sr:87.62,Y:88.906,Zr:91.224,Nb:92.906,Mo:95.95,Ru:101.07,Rh:102.91,Pd:106.42,Ag:107.87,Sn:118.71,Sb:121.76,Ba:137.33,La:138.91,Ce:140.12,Pb:207.2,Bi:208.98,U:238.03};
 
 function parseFormula(raw) {
-  // Normalize unicode subscripts
   const sub = {'₀':'0','₁':'1','₂':'2','₃':'3','₄':'4','₅':'5','₆':'6','₇':'7','₈':'8','₉':'9'};
-  let f = raw;
-  for (const [k,v] of Object.entries(sub)) f = f.replaceAll(k, v);
-  // Remove spaces, dashes (solid solution separator), middot for hydration
-  f = f.replace(/\s*[–—]\s*/g, '').replace(/·/g, '.');
+  let f = raw.replace(/[₀-₉]/g, c => sub[c]).replace(/\s*[–—]\s*/g, '');
+  // Normalize both ASCII and Unicode hydration separators.
+  f = f.replace(/\.(?=\d*[A-Z(])/g, '·');
+  f = f.replace(/·(\d*)([A-Z(].*)$/, (_, n, rest) => `(${rest})${n || 1}`);
 
-  const elems = {};
-
-  function addElem(sym, n) {
-    elems[sym] = (elems[sym] || 0) + n;
+  function add(target, sym, count) {
+    if (ATOMIC_MASS[sym] !== undefined) target[sym] = (target[sym] || 0) + count;
   }
 
-  function parseSegment(s, multiplier) {
+  function splitAlternatives(text) {
+    const parts = [];
+    let depth = 0, start = 0;
+    for (let i = 0; i < text.length; i++) {
+      if (text[i] === '(') depth++;
+      else if (text[i] === ')') depth--;
+      else if (text[i] === ',' && depth === 0) {
+        parts.push(text.slice(start, i));
+        start = i + 1;
+      }
+    }
+    parts.push(text.slice(start));
+    return parts;
+  }
+
+  function parseSegment(segment) {
+    const result = {};
     let i = 0;
-    while (i < s.length) {
-      if (s[i] === '(') {
-        // Find matching )
+    while (i < segment.length) {
+      if (segment[i] === '(') {
         let depth = 1, j = i + 1;
-        while (j < s.length && depth > 0) {
-          if (s[j] === '(') depth++;
-          if (s[j] === ')') depth--;
+        while (j < segment.length && depth > 0) {
+          if (segment[j] === '(') depth++;
+          else if (segment[j] === ')') depth--;
           j++;
         }
-        const inner = s.slice(i + 1, j - 1);
-        // Read trailing number
-        let numStr = '';
-        while (j < s.length && /[0-9.]/.test(s[j])) { numStr += s[j]; j++; }
-        const n = numStr ? parseFloat(numStr) : 1;
-        parseSegment(inner, multiplier * n);
+        const inner = segment.slice(i + 1, j - 1);
+        let digits = '';
+        while (j < segment.length && /[0-9]/.test(segment[j])) digits += segment[j++];
+        const multiplier = digits ? parseInt(digits, 10) : 1;
+        const alternatives = splitAlternatives(inner);
+        alternatives.forEach(part => {
+          const parsed = parseSegment(part);
+          Object.entries(parsed).forEach(([sym, count]) => add(result, sym, count * multiplier / alternatives.length));
+        });
         i = j;
-      } else if (/[A-Z]/.test(s[i])) {
-        let sym = s[i]; i++;
-        while (i < s.length && /[a-z]/.test(s[i])) { sym += s[i]; i++; }
-        let numStr = '';
-        while (i < s.length && /[0-9.]/.test(s[i])) { numStr += s[i]; i++; }
-        const n = numStr ? parseFloat(numStr) : 1;
-        addElem(sym, n * multiplier);
-      } else if (s[i] === '.') {
-        // Hydration: e.g. CaSO4.2H2O — treat rest with multiplier
-        i++;
-        let numStr = '';
-        while (i < s.length && /[0-9.]/.test(s[i])) { numStr += s[i]; i++; }
-        const n = numStr ? parseFloat(numStr) : 1;
-        const rest = s.slice(i);
-        parseSegment(rest, multiplier * n);
-        return;
-      } else if (s[i] === ',') {
-        // Solid solution: (Mg,Fe) — each gets 0.5
-        // Already handled by treating comma-separated elements
-        i++;
+      } else if (/[A-Z]/.test(segment[i])) {
+        let sym = segment[i++];
+        while (i < segment.length && /[a-z]/.test(segment[i])) sym += segment[i++];
+        let digits = '';
+        while (i < segment.length && /[0-9]/.test(segment[i])) digits += segment[i++];
+        add(result, sym, digits ? parseInt(digits, 10) : 1);
       } else {
         i++;
       }
     }
+    return result;
   }
 
-  // Handle comma groups: (Mg,Fe) → split each gets equal share
-  // Simple approach: replace (A,B,C) with averaged amounts
-  f = f.replace(/\(([A-Z][a-z]?(?:,[A-Z][a-z]?)+)\)/g, (match, group) => {
-    const parts = group.split(',');
-    return parts.map(p => p).join('');
-  });
-
-  parseSegment(f, 1);
-  return elems;
+  return parseSegment(f);
 }
 
 function molarMass(elems) {
@@ -1236,6 +1253,38 @@ function elementWtPct(elems) {
     if (w > 0.01) pct[sym] = Math.round(w * 1000) / 1000;
   }
   return pct;
+}
+
+const OXIDE_FORMULAS_CLIENT = {
+  SiO2:{Si:1,O:2}, Al2O3:{Al:2,O:3}, Fe2O3:{Fe:2,O:3}, FeO:{Fe:1,O:1},
+  MgO:{Mg:1,O:1}, CaO:{Ca:1,O:1}, CO2:{C:1,O:2}, N2O5:{N:2,O:5},
+  Na2O:{Na:2,O:1}, K2O:{K:2,O:1}, TiO2:{Ti:1,O:2}, P2O5:{P:2,O:5},
+  MnO:{Mn:1,O:1}, BaO:{Ba:1,O:1}, SrO:{Sr:1,O:1}, ZnO:{Zn:1,O:1},
+  Li2O:{Li:2,O:1}, B2O3:{B:2,O:3}, Cr2O3:{Cr:2,O:3}, NiO:{Ni:1,O:1},
+  CuO:{Cu:1,O:1}, CoO:{Co:1,O:1}, ZrO2:{Zr:1,O:2}, SO3:{S:1,O:3},
+  Cl:{Cl:1}, F:{F:1}, H2O:{H:2,O:1}
+};
+const CATION_OXIDE_CLIENT = {};
+Object.entries(OXIDE_FORMULAS_CLIENT).forEach(([oxide, composition]) => {
+  Object.keys(composition).filter(sym => sym !== 'O').forEach(sym => {
+    if (!CATION_OXIDE_CLIENT[sym]) CATION_OXIDE_CLIENT[sym] = oxide;
+  });
+});
+
+function oxideWtPct(elems) {
+  const result = {};
+  Object.entries(elems).forEach(([sym, count]) => {
+    const oxide = CATION_OXIDE_CLIENT[sym];
+    if (!oxide) return;
+    const formula = OXIDE_FORMULAS_CLIENT[oxide];
+    const cationCount = formula[sym] || 1;
+    const oxideMoles = count / cationCount;
+    const mass = Object.entries(formula).reduce((sum, [element, n]) => sum + (ATOMIC_MASS[element] || 0) * n, 0);
+    result[oxide] = (result[oxide] || 0) + oxideMoles * mass;
+  });
+  const total = Object.values(result).reduce((sum, value) => sum + value, 0);
+  if (!total) return {};
+  return Object.fromEntries(Object.entries(result).map(([oxide, value]) => [oxide, Math.round(value / total * 100000) / 1000]));
 }
 
 // ═══════════════════════════════════════════════════════════
@@ -1279,10 +1328,14 @@ function renderMineralCard(m) {
   const card = document.createElement('div');
   card.className = 'mineral-card';
   card.dataset.id = m.mineral_id;
+  card.tabIndex = 0;
+  card.setAttribute('role', 'button');
+  card.setAttribute('aria-expanded', 'false');
   if (compareSet.has(m.mineral_id)) card.classList.add('compare-chip', 'selected');
 
   const hMin = m.mohs_hardness_min, hMax = m.mohs_hardness_max;
   const dMin = m.density_min, dMax = m.density_max;
+  const computedOxides = m.ideal_formula ? oxideWtPct(parseFormula(m.ideal_formula)) : m.comp?.wt_pct_oxide;
 
   // Extract group short name
   const groupShort = (m.mineral_group || '').replace('Silicates — ', '').replace(' — ', ' · ');
@@ -1321,7 +1374,7 @@ function renderMineralCard(m) {
         <div class="detail-row"><span class="detail-label">Space Group</span><span class="detail-value">${m.space_group || '—'}</span></div>
         <div class="detail-row"><span class="detail-label">Environment</span><span class="detail-value">${m.environment || '—'}</span></div>
       </div>
-      ${m.comp ? `
+       ${m.comp ? `
       <div class="comp-section">
         <h4>Oxide Composition (wt%)</h4>
         <div class="comp-bars" data-mineral="${m.mineral_id}"></div>
@@ -1352,10 +1405,15 @@ function renderMineralCard(m) {
       card.classList.add('expanded');
       // Render bars on first expand
       const barEl = card.querySelector('.comp-bars');
-      if (barEl && !barEl.hasChildNodes() && m.comp?.wt_pct_oxide) {
-        compBars(m.comp.wt_pct_oxide, barEl);
+       if (barEl && !barEl.hasChildNodes() && computedOxides) {
+         compBars(computedOxides, barEl);
       }
     }
+    card.setAttribute('aria-expanded', String(card.classList.contains('expanded')));
+  });
+  card.addEventListener('keydown', e => {
+    if (e.target !== card) return;
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); card.click(); }
   });
 
   return card;
@@ -1365,6 +1423,9 @@ function renderRockCard(r) {
   const card = document.createElement('div');
   card.className = 'rock-card';
   card.dataset.id = r.rock_id;
+  card.tabIndex = 0;
+  card.setAttribute('role', 'button');
+  card.setAttribute('aria-expanded', 'false');
 
   const minerals = r.typical_mineralogy || [];
 
@@ -1389,6 +1450,11 @@ function renderRockCard(r) {
     const wasExpanded = card.classList.contains('expanded');
     document.querySelectorAll('.rock-card.expanded').forEach(c => c.classList.remove('expanded'));
     if (!wasExpanded) card.classList.add('expanded');
+    card.setAttribute('aria-expanded', String(card.classList.contains('expanded')));
+  });
+  card.addEventListener('keydown', e => {
+    if (e.target !== card) return;
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); card.click(); }
   });
 
   return card;
@@ -1755,17 +1821,12 @@ function runParse() {
     </div>`;
   }).join('');
 
-  // Try to find matching mineral for oxide data
-  const match = MINERALS.find(m => {
-    const mf = (m.ideal_formula || '').replace(/[₀-₉]/g, c => '₀₁₂₃₄₅₆₇₈₉'.indexOf(c));
-    return m.name.toLowerCase() === raw.toLowerCase();
-  });
-
   const oxEl = document.getElementById('chemOxides');
-  if (match?.comp?.wt_pct_oxide) {
-    compBars(match.comp.wt_pct_oxide, oxEl);
+  const oxideData = oxideWtPct(elems);
+  if (Object.keys(oxideData).length) {
+    compBars(oxideData, oxEl);
   } else {
-    oxEl.innerHTML = '<span style="color:var(--muted);font-size:12px">Oxide breakdown available for minerals in the database</span>';
+    oxEl.innerHTML = '<span style="color:var(--muted);font-size:12px">No standard oxide reporting model for this formula</span>';
   }
 
   chemResult.classList.add('visible');
@@ -1778,10 +1839,24 @@ chemInput.addEventListener('keydown', e => { if (e.key === 'Enter') runParse(); 
 // SPECIMENS — API-backed
 // ═══════════════════════════════════════════════════════════
 
-const API = 'http://localhost:8801';
+const API = window.location.origin;
 let SPECIMENS_DATA = [];
 let specimensLoaded = false;
 let activeSpecimenFilter = null;
+
+const writeTokenInput = document.getElementById('writeToken');
+if (writeTokenInput) {
+  writeTokenInput.value = sessionStorage.getItem('atomicWriteToken') || '';
+  writeTokenInput.addEventListener('input', () => {
+    if (writeTokenInput.value) sessionStorage.setItem('atomicWriteToken', writeTokenInput.value);
+    else sessionStorage.removeItem('atomicWriteToken');
+  });
+}
+
+function writeHeaders() {
+  const token = writeTokenInput?.value.trim() || sessionStorage.getItem('atomicWriteToken');
+  return token ? { 'X-API-Key': token } : {};
+}
 
 // Build mineral_id → {name, formula} lookup from embedded data
 const MINERAL_MAP = {};
@@ -1798,11 +1873,28 @@ function confidenceLabel(c) {
   return `${Math.round(c*100)}% conf`;
 }
 
+function escapeHtml(value) {
+  return String(value ?? '').replace(/[&<>"']/g, char => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  }[char]));
+}
+
+function jsonArray(value) {
+  if (Array.isArray(value)) return value;
+  if (!value) return [];
+  try {
+    const parsed = JSON.parse(value);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch (_) {
+    return [];
+  }
+}
+
 function specimenColorChips(colors) {
   if (!colors || !colors.length) return '';
   return colors.map(c => {
     const hex = COLOR_MAP[c.toLowerCase()] || '#888';
-    return `<span class="mc-color-chip" style="background:${hex}" title="${c}"></span>`;
+    return `<span class="mc-color-chip" style="background:${hex}" title="${escapeHtml(c)}"></span>`;
   }).join('');
 }
 
@@ -1810,54 +1902,57 @@ function renderSpecimenCard(s) {
   const card = document.createElement('div');
   card.className = 'spec-card';
   card.dataset.id = s.specimen_id;
+  card.tabIndex = 0;
+  card.setAttribute('role', 'button');
+  card.setAttribute('aria-expanded', 'false');
 
   const mineral = s.mineral_id ? MINERAL_MAP[s.mineral_id] : null;
   const mineralLine = mineral
-    ? `<div class="sc-mineral">${mineral.name} · <span style="color:var(--accent)">${mineral.ideal_formula}</span></div>`
+    ? `<div class="sc-mineral">${escapeHtml(mineral.name)} · <span style="color:var(--accent)">${escapeHtml(mineral.ideal_formula)}</span></div>`
     : (s.rock_id ? `<div class="sc-mineral">Rock specimen</div>` : '<div class="sc-mineral" style="color:var(--muted)">Unidentified</div>');
 
-  const colors = Array.isArray(s.color) ? s.color : (s.color ? JSON.parse(s.color) : []);
-  const assoc = Array.isArray(s.associated_species) ? s.associated_species : (s.associated_species ? JSON.parse(s.associated_species) : []);
+  const colors = jsonArray(s.color);
+  const assoc = jsonArray(s.associated_species);
 
   const confC = confidenceClass(s.confidence || 0.5);
 
   // Props row
   const props = [];
-  if (s.hardness_mohs != null) props.push(`Hardness <strong>${s.hardness_mohs}</strong>`);
-  if (s.density_g_cm3 != null) props.push(`Density <strong>${s.density_g_cm3} g/cm³</strong>`);
-  if (s.mass_g != null) props.push(`Mass <strong>${s.mass_g} g</strong>`);
-  if (s.dimensions) props.push(`Size <strong>${s.dimensions}</strong>`);
+  if (s.hardness_mohs != null) props.push(`Hardness <strong>${escapeHtml(s.hardness_mohs)}</strong>`);
+  if (s.density_g_cm3 != null) props.push(`Density <strong>${escapeHtml(s.density_g_cm3)} g/cm³</strong>`);
+  if (s.mass_g != null) props.push(`Mass <strong>${escapeHtml(s.mass_g)} g</strong>`);
+  if (s.dimensions) props.push(`Size <strong>${escapeHtml(s.dimensions)}</strong>`);
 
   // Reaction badges
   const badges = [];
-  if (s.uv_reaction && s.uv_reaction !== 'none') badges.push(`<span class="sc-badge uv">UV: ${s.uv_reaction}</span>`);
-  if (s.magnetic && s.magnetic !== 'no') badges.push(`<span class="sc-badge mag">mag: ${s.magnetic}</span>`);
-  if (s.acid_reaction && s.acid_reaction !== 'none') badges.push(`<span class="sc-badge acid">acid: ${s.acid_reaction}</span>`);
+  if (s.uv_reaction && s.uv_reaction !== 'none') badges.push(`<span class="sc-badge uv">UV: ${escapeHtml(s.uv_reaction)}</span>`);
+  if (s.magnetic && s.magnetic !== 'no') badges.push(`<span class="sc-badge mag">mag: ${escapeHtml(s.magnetic)}</span>`);
+  if (s.acid_reaction && s.acid_reaction !== 'none') badges.push(`<span class="sc-badge acid">acid: ${escapeHtml(s.acid_reaction)}</span>`);
 
   card.innerHTML = `
     <div class="sc-header">
-      <span class="sc-name">${s.label_name}</span>
+      <span class="sc-name">${escapeHtml(s.label_name)}</span>
       <span class="sc-confidence ${confC}">${confidenceLabel(s.confidence || 0.5)}</span>
     </div>
     ${mineralLine}
     ${colors.length ? `<div class="mc-colors" style="margin-bottom:8px">${specimenColorChips(colors)}</div>` : ''}
     <div class="sc-props">${props.map(p => `<span class="sc-prop">${p}</span>`).join('')}</div>
-    ${s.notes ? `<div class="sc-notes" title="${s.notes}">${s.notes}</div>` : ''}
+    ${s.notes ? `<div class="sc-notes" title="${escapeHtml(s.notes)}">${escapeHtml(s.notes)}</div>` : ''}
     <div class="sc-detail">
       <div class="detail-grid sc-detail">
-        <div class="detail-row"><span class="detail-label">Luster</span><span class="detail-value">${s.luster || '—'}</span></div>
-        <div class="detail-row"><span class="detail-label">Streak</span><span class="detail-value">${s.streak || '—'}</span></div>
-        <div class="detail-row"><span class="detail-label">Cleavage</span><span class="detail-value">${s.cleavage || '—'}</span></div>
-        <div class="detail-row"><span class="detail-label">Fracture</span><span class="detail-value">${s.fracture || '—'}</span></div>
+        <div class="detail-row"><span class="detail-label">Luster</span><span class="detail-value">${escapeHtml(s.luster || '—')}</span></div>
+        <div class="detail-row"><span class="detail-label">Streak</span><span class="detail-value">${escapeHtml(s.streak || '—')}</span></div>
+        <div class="detail-row"><span class="detail-label">Cleavage</span><span class="detail-value">${escapeHtml(s.cleavage || '—')}</span></div>
+        <div class="detail-row"><span class="detail-label">Fracture</span><span class="detail-value">${escapeHtml(s.fracture || '—')}</span></div>
         <div class="detail-row"><span class="detail-label">Crystal System</span><span class="detail-value">${mineral?.crystal_system || '—'}</span></div>
-        <div class="detail-row"><span class="detail-label">Collector</span><span class="detail-value">${s.collector || '—'}</span></div>
-        <div class="detail-row"><span class="detail-label">Specimen ID</span><span class="detail-value" style="font-size:11px;font-family:'IBM Plex Mono',monospace">${s.specimen_id}</span></div>
+        <div class="detail-row"><span class="detail-label">Collector</span><span class="detail-value">${escapeHtml(s.collector || '—')}</span></div>
+        <div class="detail-row"><span class="detail-label">Specimen ID</span><span class="detail-value" style="font-size:11px;font-family:'IBM Plex Mono',monospace">${escapeHtml(s.specimen_id)}</span></div>
         <div class="detail-row"><span class="detail-label">Added</span><span class="detail-value">${s.created_at ? s.created_at.split(' ')[0] : '—'}</span></div>
       </div>
-      ${assoc.length ? `<div style="margin-top:10px"><div style="font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--muted);margin-bottom:6px">ASSOCIATED SPECIES</div><div class="rc-minerals">${assoc.map(a=>`<span class="rc-mineral-tag">${a}</span>`).join('')}</div></div>` : ''}
+      ${assoc.length ? `<div style="margin-top:10px"><div style="font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--muted);margin-bottom:6px">ASSOCIATED SPECIES</div><div class="rc-minerals">${assoc.map(a=>`<span class="rc-mineral-tag">${escapeHtml(a)}</span>`).join('')}</div></div>` : ''}
       ${badges.length ? `<div style="margin-top:10px">${badges.join('')}</div>` : ''}
-      ${s.notes ? `<div style="margin-top:12px;font-size:13px;color:var(--muted);line-height:1.5">📍 ${s.notes}</div>` : ''}
-      <button class="btn-del" data-id="${s.specimen_id}">Delete specimen</button>
+      ${s.notes ? `<div style="margin-top:12px;font-size:13px;color:var(--muted);line-height:1.5">📍 ${escapeHtml(s.notes)}</div>` : ''}
+      <button class="btn-del" data-id="${escapeHtml(s.specimen_id)}">Delete specimen</button>
     </div>
   `;
 
@@ -1866,13 +1961,20 @@ function renderSpecimenCard(s) {
     const wasExpanded = card.classList.contains('expanded');
     document.querySelectorAll('.spec-card.expanded').forEach(c => c.classList.remove('expanded'));
     if (!wasExpanded) card.classList.add('expanded');
+    card.setAttribute('aria-expanded', String(card.classList.contains('expanded')));
+  });
+  card.addEventListener('keydown', e => {
+    if (e.target !== card) return;
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); card.click(); }
   });
 
   card.querySelector('.btn-del').addEventListener('click', async e => {
     e.stopPropagation();
     if (!confirm(`Delete "${s.label_name}"?`)) return;
     try {
-      const r = await fetch(`${API}/api/specimens/${s.specimen_id}`, { method: 'DELETE' });
+      const r = await fetch(`${API}/api/specimens/${encodeURIComponent(s.specimen_id)}`, {
+        method: 'DELETE', headers: writeHeaders()
+      });
       if (r.ok) { await loadSpecimens(); }
       else { alert('Delete failed: ' + r.status); }
     } catch(err) { alert('API offline — cannot delete.'); }
@@ -2002,7 +2104,7 @@ document.getElementById('specimenForm').addEventListener('submit', async e => {
   try {
     const r = await fetch(`${API}/api/specimens`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', ...writeHeaders() },
       body: JSON.stringify(data)
     });
     if (!r.ok) { alert('Save failed: ' + (await r.text())); return; }
@@ -2223,13 +2325,10 @@ const CELL_DATA = {
     label: 'NaCl — Fm3̄m (rock-salt)',
     a: 2.0, system: 'cubic',
     atoms: [
-      // Na at face-centre positions (0,0,0 type)
+      // Na at face-centre positions.
       {sym:'Na', pos:[0,0,0]},{sym:'Na', pos:[0.5,0.5,0]},{sym:'Na', pos:[0.5,0,0.5]},{sym:'Na', pos:[0,0.5,0.5]},
-      // Na at body sites for full cell
-      {sym:'Na', pos:[0.5,0,0]},{sym:'Na', pos:[0,0.5,0]},{sym:'Na', pos:[0,0,0.5]},{sym:'Na', pos:[0.5,0.5,0.5]},
-      // Cl at remaining octahedral sites
-      {sym:'Cl', pos:[0.5,0,0]},{sym:'Cl', pos:[0,0.5,0]},{sym:'Cl', pos:[0,0,0.5]},
-      {sym:'Cl', pos:[1,0.5,0.5]},{sym:'Cl', pos:[0.5,1,0.5]},{sym:'Cl', pos:[0.5,0.5,1]},
+      // Cl at the four octahedral sites in the conventional cell.
+      {sym:'Cl', pos:[0.5,0,0]},{sym:'Cl', pos:[0,0.5,0]},{sym:'Cl', pos:[0,0,0.5]},{sym:'Cl', pos:[0.5,0.5,0.5]},
     ],
   },
   'MIN-FLUORITE': {
