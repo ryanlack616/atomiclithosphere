@@ -1840,6 +1840,9 @@ chemInput.addEventListener('keydown', e => { if (e.key === 'Enter') runParse(); 
 // ═══════════════════════════════════════════════════════════
 
 const API = window.location.origin;
+const STATIC_ONLY = !['localhost', '127.0.0.1', '::1'].includes(window.location.hostname)
+  && !window.ATOMIC_API_BASE;
+const API_BASE = window.ATOMIC_API_BASE || API;
 let SPECIMENS_DATA = [];
 let specimensLoaded = false;
 let activeSpecimenFilter = null;
@@ -1972,7 +1975,7 @@ function renderSpecimenCard(s) {
     e.stopPropagation();
     if (!confirm(`Delete "${s.label_name}"?`)) return;
     try {
-      const r = await fetch(`${API}/api/specimens/${encodeURIComponent(s.specimen_id)}`, {
+      const r = await fetch(`${API_BASE}/api/specimens/${encodeURIComponent(s.specimen_id)}`, {
         method: 'DELETE', headers: writeHeaders()
       });
       if (r.ok) { await loadSpecimens(); }
@@ -2015,10 +2018,20 @@ function renderSpecimens() {
 
 async function loadSpecimens() {
   const statusEl = document.getElementById('apiStatus');
+  if (STATIC_ONLY) {
+    specimensLoaded = true;
+    statusEl.textContent = 'Static site — specimens API unavailable';
+    statusEl.className = 'api-status offline';
+    document.getElementById('writeToken').hidden = true;
+    document.getElementById('btnAddSpecimen').hidden = true;
+    document.getElementById('specimenGrid').innerHTML =
+      '<div class="spec-empty">Specimens require the optional FastAPI backend.<br><code style="font-size:12px">Run python server.py locally to enable specimen CRUD.</code></div>';
+    return;
+  }
   statusEl.textContent = 'connecting…';
   statusEl.className = 'api-status loading';
   try {
-    const r = await fetch(`${API}/api/specimens?limit=200`);
+    const r = await fetch(`${API_BASE}/api/specimens?limit=200`);
     if (!r.ok) throw new Error(r.status);
     SPECIMENS_DATA = await r.json();
     specimensLoaded = true;
@@ -2102,7 +2115,7 @@ document.getElementById('specimenForm').addEventListener('submit', async e => {
   if (data.density_g_cm3) data.density_g_cm3 = parseFloat(data.density_g_cm3);
   if (data.confidence) data.confidence = parseFloat(data.confidence);
   try {
-    const r = await fetch(`${API}/api/specimens`, {
+    const r = await fetch(`${API_BASE}/api/specimens`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', ...writeHeaders() },
       body: JSON.stringify(data)

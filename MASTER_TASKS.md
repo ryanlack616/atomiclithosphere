@@ -21,7 +21,8 @@ operations.
 - [x] Validate mineral, rock, and locality references before database writes.
 - [x] Add numeric and string constraints to specimen request models.
 - [x] Document `ATOMIC_WRITE_TOKEN` and `ATOMIC_CORS_ORIGINS` deployment settings.
-- [ ] Configure `ATOMIC_WRITE_TOKEN` as a Fly secret before enabling production specimen edits.
+- [x] Choose GitHub Pages as the static-only production deployment.
+- [x] Keep specimen CRUD available for local FastAPI development without requiring a production backend.
 - [ ] Decide whether specimen editing should be restricted to authenticated application users rather than a shared operator token.
 
 ## P0: Untrusted Content
@@ -37,7 +38,7 @@ operations.
 - [x] Make production HTTPS and local HTTP use the same explorer code path.
 - [x] Add a visible write-token field for operators using protected specimen writes.
 - [x] Send `X-API-Key` on specimen create and delete requests when supplied.
-- [ ] Run a production smoke test after setting the Fly write token.
+- [ ] Enable GitHub Pages with GitHub Actions and run a production static-site smoke test.
 
 ## P1: Chemistry Correctness
 
@@ -84,4 +85,4 @@ operations.
 - [x] Browser smoke test opens all explorer tabs without uncaught JavaScript exceptions.
 - [x] Browser smoke test covers mobile width, filters, comparison, chemistry, specimens, and gallery.
 - [x] Live write probe was removed after verification; specimen count remains 12.
-- [ ] Re-run live production verification after deployment configuration changes.
+- [ ] Re-run live production verification after GitHub Pages is enabled and DNS is pointed at Pages.
