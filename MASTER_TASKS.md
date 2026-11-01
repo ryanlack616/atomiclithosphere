@@ -38,7 +38,7 @@ operations.
 - [x] Make production HTTPS and local HTTP use the same explorer code path.
 - [x] Add a visible write-token field for operators using protected specimen writes.
 - [x] Send `X-API-Key` on specimen create and delete requests when supplied.
-- [ ] Enable GitHub Pages with GitHub Actions and run a production static-site smoke test.
+- [ ] Enable GitHub Pages from the `master` branch and run a production static-site smoke test.
 
 ## P1: Chemistry Correctness
 

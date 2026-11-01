@@ -45,11 +45,10 @@ specimen writes remain disabled.
 
 ## GitHub Pages
 
-The repository includes `.github/workflows/pages.yml`. Enable GitHub Pages in
-the repository settings with **GitHub Actions** as the source; pushes to
-`master` then deploy the static site automatically. The existing `CNAME`
+Enable GitHub Pages in the repository settings with **Deploy from a branch**,
+select the `master` branch and the `/ (root)` directory. The existing `CNAME`
 file preserves `atomiclithosphere.com` when the domain DNS points to GitHub
-Pages.
+Pages. GitHub will publish the committed static files after each push.
 
 ## Verification
 
