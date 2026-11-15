@@ -1,0 +1,691 @@
+{
+  "project": {
+    "name": "AtomicLithosphere",
+    "domain": "atomiclithosphere.com",
+    "status": "Domain acquired",
+    "generated_on": "2026-04-15",
+    "project_type": "local-first mineral and rock intelligence system",
+    "core_concept": "A local-first mineral and rock database linking specimens, images, chemistry, crystal structure, and atomic-scale knowledge."
+  },
+  "positioning": {
+    "primary_statement": "A local-first mineral and rock intelligence system linking specimens, images, chemistry, crystal structure, and atomic-scale knowledge.",
+    "alternate_statements": [
+      "A local-first mineral and rock database with specimen imaging, chemistry, crystallography, and atomic-structure exploration.",
+      "A platform for cataloging specimens, studying mineral species, inspecting compositions, and connecting field-scale geology to lattice-scale structure.",
+      "A hybrid system combining collector database, mineral reference library, chemistry engine, and crystallographic exploration."
+    ],
+    "scope": {
+      "includes": [
+        "specimen cataloging",
+        "mineral reference data",
+        "rock reference data",
+        "formula parsing and chemistry",
+        "crystallographic metadata",
+        "atomic and structural visualization",
+        "local image archive",
+        "search and compare tools",
+        "locality data",
+        "future simulation and property estimation"
+      ],
+      "not_limited_to": [
+        "collector app",
+        "chemistry-only tool",
+        "simulation-only tool"
+      ],
+      "recommended_framing": "Build it as a local-first specimen plus mineral knowledge system with chemistry and crystallography as first-class data types."
+    }
+  },
+  "branding": {
+    "name_rationale": {
+      "atomic": "Signals structure, chemistry, lattice behavior, and simulation potential.",
+      "lithosphere": "Signals geology, rocks, minerals, and a serious Earth-materials scope.",
+      "combined_effect": "Broad enough to cover minerals, rocks, crystallography, field data, and atomic models while sounding like a real platform rather than a hobby catalog."
+    },
+    "taglines": [
+      "Rocks, minerals, chemistry, and structure—connected.",
+      "From hand sample to atomic structure.",
+      "Explore the chemistry and structure of Earth materials.",
+      "A local mineral and rock database with crystallographic depth."
+    ],
+    "homepage_copy": {
+      "headline": "AtomicLithosphere is a local-first platform for exploring rocks and minerals through images, chemistry, crystal structure, and atomic-scale data.",
+      "subheadline": "Catalog specimens, study mineral species, inspect compositions, and connect field-scale geology to lattice-scale structure."
+    },
+    "visual_direction": {
+      "palette_ideas": [
+        "basalt / graphite base",
+        "feldspar off-white",
+        "iron oxide accent",
+        "olivine or copper secondary accent"
+      ],
+      "style_notes": [
+        "clean scientific typography",
+        "serious technical tone",
+        "visual references to crystal lattices, thin sections, terrain, or unit cells"
+      ]
+    }
+  },
+  "website_structure": {
+    "routes": [
+      "/",
+      "/about",
+      "/specimens",
+      "/minerals",
+      "/rocks",
+      "/chemistry",
+      "/structures",
+      "/localities",
+      "/app"
+    ],
+    "umbrella_brand": "AtomicLithosphere",
+    "initial_product_names": [
+      "AtomicLithosphere App",
+      "AtomicLithosphere Database"
+    ]
+  },
+  "system_layers": [
+    {
+      "layer": "specimen_layer",
+      "description": "Physical samples or photographed specimens.",
+      "data_types": [
+        "photos",
+        "labels",
+        "locality",
+        "hardness",
+        "streak",
+        "luster",
+        "habit",
+        "cleavage",
+        "density",
+        "UV reaction",
+        "magnetic behavior",
+        "acid reaction",
+        "collector notes"
+      ]
+    },
+    {
+      "layer": "mineral_and_rock_knowledge_layer",
+      "description": "Reference information for minerals and rocks.",
+      "data_types": [
+        "mineral species",
+        "rock classifications",
+        "chemical formulas",
+        "crystal systems",
+        "polymorphs",
+        "common associations",
+        "formation environments",
+        "weathering behavior"
+      ]
+    },
+    {
+      "layer": "atomic_and_structural_layer",
+      "description": "Crystallographic and atomic-scale information.",
+      "data_types": [
+        "unit cell data",
+        "lattice parameters",
+        "symmetry",
+        "coordination environments",
+        "bond lengths",
+        "substitution series",
+        "solid-solution behavior",
+        "defects",
+        "hydration state"
+      ]
+    },
+    {
+      "layer": "simulation_and_derived_properties_layer",
+      "description": "Calculated and inferred information.",
+      "data_types": [
+        "stoichiometry",
+        "molar mass",
+        "elemental percentages",
+        "oxidation states",
+        "density estimates",
+        "idealized structure views",
+        "bond network",
+        "thermal behavior",
+        "alteration pathways"
+      ]
+    }
+  ],
+  "core_entities": {
+    "specimen": {
+      "description": "A physical sample owned, observed, or photographed.",
+      "fields": [
+        "specimen_id",
+        "label_name",
+        "mineral_name",
+        "rock_name",
+        "locality",
+        "country",
+        "region",
+        "gps_optional",
+        "acquisition_date",
+        "collector",
+        "images",
+        "mass",
+        "dimensions",
+        "notes",
+        "confidence_score",
+        "associated_species"
+      ]
+    },
+    "mineral_species": {
+      "description": "Canonical mineral reference record.",
+      "fields": [
+        "mineral_id",
+        "name",
+        "ideal_formula",
+        "common_variants",
+        "mineral_group",
+        "crystal_system",
+        "space_group",
+        "mohs_hardness",
+        "density",
+        "streak",
+        "luster",
+        "cleavage",
+        "fracture",
+        "color_range",
+        "habit",
+        "diaphaneity",
+        "tenacity",
+        "magnetic_behavior",
+        "fluorescence",
+        "acid_reaction",
+        "optical_properties",
+        "environment_of_formation",
+        "common_associations",
+        "known_localities",
+        "hazards"
+      ]
+    },
+    "rock_type": {
+      "description": "Canonical rock reference record.",
+      "fields": [
+        "rock_id",
+        "name",
+        "category_igneous_sedimentary_metamorphic",
+        "subcategory",
+        "typical_mineralogy",
+        "texture",
+        "grain_size",
+        "formation_process",
+        "metamorphic_grade_optional",
+        "depositional_environment_optional",
+        "chemical_range",
+        "related_rock_types"
+      ]
+    },
+    "chemical_composition": {
+      "description": "Ideal, measured, or estimated chemistry tied to a mineral, rock, or specimen.",
+      "fields": [
+        "composition_id",
+        "parent_type",
+        "source",
+        "formula_text",
+        "normalized_formula",
+        "element_list",
+        "oxide_list",
+        "molar_mass",
+        "wt_percent_by_element",
+        "wt_percent_by_oxide",
+        "oxidation_state_model",
+        "volatile_content",
+        "uncertainty"
+      ]
+    },
+    "crystal_structure": {
+      "description": "Crystallographic data and derived structural relationships.",
+      "fields": [
+        "structure_id",
+        "mineral_id",
+        "crystal_system",
+        "space_group",
+        "lattice_parameters",
+        "angles",
+        "z_units_per_cell",
+        "atomic_sites",
+        "occupancy",
+        "coordination_polyhedra",
+        "bond_distances",
+        "cif_reference",
+        "structure_quality",
+        "temperature_pressure_conditions"
+      ]
+    },
+    "image_asset": {
+      "description": "Image, render, or microscopy asset associated with a specimen, mineral, or rock.",
+      "fields": [
+        "image_id",
+        "specimen_id_optional",
+        "mineral_id_optional",
+        "rock_id_optional",
+        "file_path",
+        "image_type",
+        "lighting_type",
+        "scale_present",
+        "camera_info",
+        "copyright",
+        "source",
+        "embedding_vector_optional"
+      ]
+    }
+  },
+  "database_design": {
+    "recommended_database": "SQLite",
+    "supporting_storage": [
+      "image folder / asset store",
+      "JSON sidecars for flexible metadata",
+      "optional vector index for image/text similarity"
+    ],
+    "why_sqlite": [
+      "local-first",
+      "portable",
+      "easy backup",
+      "sufficient for large personal and research datasets",
+      "works well with Python, Electron, Rust, Go, and web backends"
+    ],
+    "suggested_tables": [
+      "specimens",
+      "minerals",
+      "rocks",
+      "compositions",
+      "structures",
+      "localities",
+      "images",
+      "references",
+      "specimen_observations",
+      "mineral_associations",
+      "alteration_relations",
+      "tags"
+    ],
+    "suggested_join_tables": [
+      "specimen_images",
+      "rock_minerals",
+      "mineral_associations",
+      "specimen_tags",
+      "mineral_references",
+      "rock_references"
+    ]
+  },
+  "atomic_and_simulation_strategy": {
+    "note": "Atomic info can mean different depths of modeling. Start with the lower-risk, high-value layers first.",
+    "levels": [
+      {
+        "level": 1,
+        "name": "derived_chemistry",
+        "difficulty": "easy",
+        "features": [
+          "formula parsing",
+          "molar mass calculation",
+          "elemental wt%",
+          "oxide wt%",
+          "oxidation state balancing",
+          "substitution models such as Fe/Mg and Na/Ca"
+        ]
+      },
+      {
+        "level": 2,
+        "name": "structure_visualization",
+        "difficulty": "moderate",
+        "features": [
+          "import CIF files",
+          "render unit cells",
+          "show atomic sites",
+          "show coordination polyhedra",
+          "show symmetry-related atoms"
+        ]
+      },
+      {
+        "level": 3,
+        "name": "property_estimation",
+        "difficulty": "harder",
+        "features": [
+          "ideal density from unit cell",
+          "bond-valence calculations",
+          "hardness heuristics",
+          "cleavage tendency from structure anisotropy",
+          "hydration and dehydration pathways",
+          "thermal expansion trends"
+        ]
+      },
+      {
+        "level": 4,
+        "name": "true_atomistic_simulation",
+        "difficulty": "very hard",
+        "features": [
+          "molecular dynamics",
+          "DFT-derived data integration",
+          "phonons",
+          "elastic tensors",
+          "electronic structure",
+          "defect chemistry",
+          "diffusion"
+        ]
+      }
+    ],
+    "recommended_starting_point": [
+      "formula engine",
+      "crystallographic viewer",
+      "property calculators",
+      "alteration and substitution logic"
+    ],
+    "recommendation": "Do not start with full physics simulation. Start with chemistry, structure, and derived-property systems."
+  },
+  "roadmap": [
+    {
+      "phase": 1,
+      "name": "local_collector_database",
+      "goal": "Useful immediately.",
+      "features": [
+        "add specimen",
+        "attach images",
+        "search by name, locality, formula, or color",
+        "basic mineral pages",
+        "basic rock pages",
+        "specimen labels",
+        "offline operation"
+      ]
+    },
+    {
+      "phase": 2,
+      "name": "chemistry_engine",
+      "features": [
+        "parse chemical formulas",
+        "calculate molar mass",
+        "calculate elemental percentages",
+        "convert oxides",
+        "handle solid solutions",
+        "compare ideal versus measured compositions"
+      ]
+    },
+    {
+      "phase": 3,
+      "name": "structure_layer",
+      "features": [
+        "store CIF metadata",
+        "visualize unit cell",
+        "show coordination environments",
+        "browse by symmetry and crystal system",
+        "compare polymorphs"
+      ]
+    },
+    {
+      "phase": 4,
+      "name": "image_intelligence",
+      "features": [
+        "local image embeddings",
+        "visually similar specimen lookup",
+        "cluster by appearance",
+        "distinguish hand sample, thin section, microscope, and reference image classes"
+      ]
+    },
+    {
+      "phase": 5,
+      "name": "geologic_context",
+      "features": [
+        "locality database",
+        "tectonic, depositional, and metamorphic setting metadata",
+        "mineral associations by environment",
+        "map browsing"
+      ]
+    },
+    {
+      "phase": 6,
+      "name": "advanced_property_and_simulation_layer",
+      "features": [
+        "ideal density from crystallography",
+        "thermal behavior links",
+        "weathering pathways",
+        "reaction networks",
+        "phase relation references"
+      ]
+    }
+  ],
+  "user_experience": {
+    "main_sections": [
+      "Collection",
+      "Minerals",
+      "Rocks",
+      "Chemistry",
+      "Structures",
+      "Localities",
+      "Compare",
+      "References"
+    ],
+    "good_specimen_page_should_show": [
+      "main photos",
+      "identified species",
+      "locality",
+      "field observations",
+      "ideal formula",
+      "structure preview",
+      "associated minerals",
+      "likely rock context",
+      "references",
+      "user notes",
+      "confidence score"
+    ]
+  },
+  "search_modes": [
+    {
+      "mode": "exact_search",
+      "examples": [
+        "quartz",
+        "pyrite",
+        "basalt"
+      ]
+    },
+    {
+      "mode": "faceted_search",
+      "examples": [
+        "hardness 6–7",
+        "cubic minerals",
+        "green minerals",
+        "acid-reactive rocks",
+        "metamorphic rocks with garnet"
+      ]
+    },
+    {
+      "mode": "chemistry_search",
+      "examples": [
+        "contains Fe and Mg",
+        "SiO2 > 60%",
+        "carbonate minerals",
+        "sulfides",
+        "hydrated phosphates"
+      ]
+    },
+    {
+      "mode": "structure_search",
+      "examples": [
+        "trigonal",
+        "space group family",
+        "tetrahedral silicates",
+        "sheet silicates",
+        "framework silicates"
+      ]
+    },
+    {
+      "mode": "visual_search",
+      "examples": [
+        "similar photos",
+        "same color/habit cluster",
+        "same thin-section texture"
+      ]
+    }
+  ],
+  "data_modeling_principles": {
+    "critical_separation": {
+      "observed": "What was actually seen, measured, or photographed.",
+      "inferred": "What the system thinks is likely, with confidence values.",
+      "canonical_reference": "What is true for the ideal mineral or rock reference record."
+    },
+    "why_it_matters": "Keeping these layers separate prevents contamination of specimen truth with inference or ideal reference values."
+  },
+  "recommended_stacks": [
+    {
+      "option": "A",
+      "label": "fastest_practical_route",
+      "stack": [
+        "Python backend",
+        "SQLite",
+        "FastAPI",
+        "local file storage",
+        "React frontend",
+        "pymatgen / ASE / related crystal tools"
+      ]
+    },
+    {
+      "option": "B",
+      "label": "desktop_native_route",
+      "stack": [
+        "Tauri",
+        "Rust backend",
+        "SQLite",
+        "React frontend"
+      ]
+    },
+    {
+      "option": "C",
+      "label": "pure_local_research_tool",
+      "stack": [
+        "Python",
+        "Jupyter + Streamlit or Panel",
+        "SQLite",
+        "image folder",
+        "pymatgen + ASE"
+      ]
+    }
+  ],
+  "hard_parts": [
+    {
+      "problem": "name_normalization",
+      "details": [
+        "synonyms",
+        "series members",
+        "varietal names",
+        "outdated names"
+      ]
+    },
+    {
+      "problem": "rock_classification_ambiguity",
+      "details": [
+        "mixed compositions",
+        "weathering",
+        "alteration",
+        "transitional materials",
+        "texture-dependent naming"
+      ]
+    },
+    {
+      "problem": "chemistry_ambiguity",
+      "details": [
+        "impurities",
+        "zoning",
+        "hydration",
+        "weathering",
+        "intergrowths"
+      ]
+    },
+    {
+      "problem": "image_truth",
+      "details": [
+        "lighting differences",
+        "white balance",
+        "wet versus dry surfaces",
+        "polish state",
+        "scale differences",
+        "magnification differences"
+      ]
+    }
+  ],
+  "future_data_sources": [
+    "hand-entered notes",
+    "CSV imports",
+    "CIF files",
+    "XRD references",
+    "Raman references",
+    "locality lists",
+    "museum and catalog exports",
+    "microscope image sets",
+    "thin section metadata"
+  ],
+  "recommended_v1": {
+    "description": "A real, useful first release without overcommitting to full simulation.",
+    "features": [
+      "local SQLite database",
+      "specimen records",
+      "mineral reference table",
+      "image library",
+      "formula parser",
+      "atomic/structure pages from CIF-derived metadata",
+      "side-by-side compare view"
+    ]
+  },
+  "name_ideas_generated_before_domain_choice": [
+    "Mineral Atlas",
+    "Stone Atlas",
+    "Crystal Fieldbook",
+    "LithicDB",
+    "GeoSpecimen",
+    "Mineral Structure Atlas",
+    "Rock & Lattice",
+    "PetraBase",
+    "Local Mineral Intelligence",
+    "Atomic Lithosphere"
+  ],
+  "minimum_useful_json_example": {
+    "specimen": {
+      "specimen_id": "SP-000123",
+      "label_name": "Quartz cluster",
+      "identified_as": {
+        "mineral_name": "Quartz",
+        "confidence": 0.98
+      },
+      "locality": {
+        "country": "Brazil",
+        "region": "Minas Gerais",
+        "site": null
+      },
+      "physical_properties": {
+        "color": [
+          "colorless",
+          "white"
+        ],
+        "luster": "vitreous",
+        "streak": "white",
+        "hardness_mohs": [
+          7.0,
+          7.0
+        ],
+        "cleavage": "none",
+        "fracture": "conchoidal",
+        "density_g_cm3": 2.65
+      },
+      "images": [
+        {
+          "image_id": "IMG-001",
+          "path": "images/specimens/SP-000123/main_01.jpg",
+          "type": "hand_sample",
+          "scale_present": true
+        }
+      ],
+      "linked_mineral": {
+        "mineral_id": "MIN-QUARTZ",
+        "ideal_formula": "SiO2",
+        "crystal_system": "trigonal"
+      },
+      "notes": "Clear drusy quartz on matrix."
+    }
+  },
+  "recommended_next_steps": [
+    "Create a formal schema.json for the data model.",
+    "Define SQLite tables and relationships.",
+    "Design the folder structure for assets, imports, and exports.",
+    "Define mineral and rock ingestion pipelines.",
+    "Draft homepage copy and product messaging.",
+    "Build a first local app shell for specimens, minerals, and chemistry."
+  ]
+}

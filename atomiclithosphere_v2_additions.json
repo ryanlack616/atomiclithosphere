@@ -1,0 +1,758 @@
+{
+  "project": {
+    "name": "AtomicLithosphere",
+    "domain": "atomiclithosphere.com",
+    "document": "V2 additions and gap analysis",
+    "generated_on": "2026-04-15",
+    "purpose": "Deep gap analysis and recommended V2 additions for a local-first mineral, rock, chemistry, and crystal-structure platform."
+  },
+  "executive_summary": {
+    "core_assessment": "The V1 concept is strong, but it is still under-specified in provenance, uncertainty, analytical data, controlled vocabularies, mixed-material reality, and workflow design. The largest risk is building a clean catalog that cannot faithfully represent how messy real rocks, minerals, and identifications actually are.",
+    "highest_priority_gaps": [
+      "No first-class provenance and evidence model",
+      "No uncertainty / confidence / competing-identification framework",
+      "No rigorous handling of mixed specimens, altered material, or partial identifications",
+      "No analytical data model for XRD, Raman, XRF, EDS/SEM, FTIR, microprobe, or thin section observations",
+      "No ontology / synonym / historical-name governance layer",
+      "No ingestion and curation workflow for reference data",
+      "No unit, calibration, and measurement metadata standard",
+      "No licensing / rights / source-trust framework",
+      "No explicit locality hierarchy and privacy model",
+      "No simulation boundary between idealized reference physics and observed specimen reality"
+    ],
+    "v2_goal": "Make the system scientifically defensible, operationally maintainable, and extensible enough for reference-grade use."
+  },
+  "gap_analysis": {
+    "scientific_model_gaps": [
+      {
+        "gap": "specimen_vs_species_vs_assemblage",
+        "problem": "V1 separates specimen, mineral, and rock, but does not fully model assemblages, intergrowths, inclusions, veins, weathering rinds, alteration halos, or matrix relationships.",
+        "why_it_matters": "Real samples are often composite. A specimen can contain multiple minerals, multiple generations of growth, and overprinted alteration.",
+        "v2_addition": "Add Assemblage, OccurrenceComponent, and ParageneticRelation entities."
+      },
+      {
+        "gap": "partial_identification",
+        "problem": "V1 implies a fairly clean identification state.",
+        "why_it_matters": "Many specimens should remain as 'unknown green silicate', 'possible epidote-group', or 'feldspar probable but unresolved'.",
+        "v2_addition": "Add first-class IdentificationHypothesis records with confidence, basis, author, and supporting evidence."
+      },
+      {
+        "gap": "solid_solution_and_disorder",
+        "problem": "V1 mentions substitution but not a formal model for endmembers, site occupancy ranges, or ordered/disordered states.",
+        "why_it_matters": "Mineral chemistry is often not fixed. Endmember relationships and cation disorder are central.",
+        "v2_addition": "Add MineralSeries, EndmemberModel, SiteOccupancyModel, and DisorderState."
+      },
+      {
+        "gap": "rock_texture_and_petrography",
+        "problem": "V1 has rock classification but weak support for texture, fabric, grain relationships, modal estimates, and petrographic observations.",
+        "why_it_matters": "Rock identity often depends on texture and context, not just chemistry.",
+        "v2_addition": "Add PetrographicObservation, TextureModel, FabricDescriptor, and ModalCompositionEstimate."
+      },
+      {
+        "gap": "alteration_and_weathering",
+        "problem": "V1 notes weathering behavior but lacks a formal alteration graph.",
+        "why_it_matters": "A large fraction of field and collection material is altered, secondary, hydrated, or weathered.",
+        "v2_addition": "Add AlterationPathway, WeatheringState, and ParentChildMaterialRelation."
+      },
+      {
+        "gap": "formation_context",
+        "problem": "Formation environment is present as text but not modeled structurally.",
+        "why_it_matters": "Users will eventually want to query by pegmatite, skarn, hydrothermal vein, basaltic lava, evaporite basin, metamorphic facies, and pressure-temperature context.",
+        "v2_addition": "Add FormationEnvironment, PTRange, HostLithology, and DepositType."
+      }
+    ],
+    "data_model_gaps": [
+      {
+        "gap": "provenance_and_evidence",
+        "problem": "V1 lacks a universal evidence layer connecting claims to images, lab data, literature, or user observations.",
+        "why_it_matters": "Without provenance, the database becomes a pile of assertions.",
+        "v2_addition": "Add Evidence, Claim, Citation, ObservationEvent, and ProvenanceChain."
+      },
+      {
+        "gap": "measurement_metadata",
+        "problem": "Observed values are not tied to instruments, settings, calibration, units, or operators.",
+        "why_it_matters": "A Raman result, SG measurement, and color observation are only meaningful with acquisition context.",
+        "v2_addition": "Add Measurement, Instrument, CalibrationRecord, UnitDefinition, and AcquisitionSettings."
+      },
+      {
+        "gap": "controlled_vocabularies",
+        "problem": "Terms like luster, habit, cleavage, locality type, formation environment, and image type are not governed.",
+        "why_it_matters": "Ungoverned vocabularies produce search fragmentation and dirty data.",
+        "v2_addition": "Add VocabularyTerm, VocabularySet, SynonymMap, and DeprecationMap."
+      },
+      {
+        "gap": "external_identifiers",
+        "problem": "No formal place for external IDs.",
+        "why_it_matters": "Eventually you will want to align with Mindat, RRUFF, IMA, COD, AMCSD, or internal reference registries.",
+        "v2_addition": "Add ExternalIdentifier and SourceAuthority."
+      },
+      {
+        "gap": "versioning",
+        "problem": "Reference data can change over time.",
+        "why_it_matters": "Mineral names, classifications, formulas, and structure interpretations can be revised.",
+        "v2_addition": "Add RecordVersion, EffectiveDateRange, and ChangeLog."
+      },
+      {
+        "gap": "rights_and_licensing",
+        "problem": "Images and imported records have source/legal status but V1 has no rights model.",
+        "why_it_matters": "This becomes critical as soon as reference images or external data are imported.",
+        "v2_addition": "Add RightsRecord, LicenseType, UsageRestriction, and AttributionRequirement."
+      }
+    ],
+    "analytical_data_gaps": [
+      {
+        "gap": "spectroscopy_and_diffraction",
+        "problem": "V1 does not support raw or summarized analytical datasets.",
+        "v2_addition": [
+          "XRDPattern",
+          "RamanSpectrum",
+          "FTIRSpectrum",
+          "XRFResult",
+          "EDSResult",
+          "ElectronMicroprobeResult"
+        ]
+      },
+      {
+        "gap": "microscopy",
+        "problem": "Hand samples are not enough for serious work.",
+        "v2_addition": [
+          "ThinSection",
+          "MicroscopyImage",
+          "SEMImage",
+          "PolarizedLightObservation"
+        ]
+      },
+      {
+        "gap": "quantitative_estimation",
+        "problem": "No model for uncertainty ranges, modal estimates, or semi-quantitative assignments.",
+        "v2_addition": [
+          "EstimateRecord",
+          "ConfidenceInterval",
+          "MethodClass"
+        ]
+      }
+    ],
+    "workflow_gaps": [
+      {
+        "gap": "ingest_pipeline",
+        "problem": "There is no formal workflow for ingesting new minerals, structures, images, or specimen batches.",
+        "v2_addition": "Add ImportJob, ParsingResult, ReviewQueue, MergeSuggestion, and DuplicateCluster."
+      },
+      {
+        "gap": "curation_roles",
+        "problem": "No distinction between collector notes, curator edits, automated imports, or derived calculations.",
+        "v2_addition": "Add Actor, Role, EditSession, ApprovalState, and ConflictResolution."
+      },
+      {
+        "gap": "quality_control",
+        "problem": "No QA layer for impossible values, malformed formulas, or contradictory classifications.",
+        "v2_addition": "Add ValidationRule, ValidationResult, and DataQualityScore."
+      },
+      {
+        "gap": "backup_export_reproducibility",
+        "problem": "Local-first systems require explicit portability and reproducibility planning.",
+        "v2_addition": "Add ExportManifest, Checksum, ContentAddressedAssetStore, and SnapshotBundle."
+      }
+    ],
+    "ux_gaps": [
+      {
+        "gap": "identification_workbench",
+        "problem": "There is no dedicated place to compare hypotheses and evidence.",
+        "v2_addition": "Add a Specimen ID Workbench with evidence cards, trait filters, and comparison against candidate minerals."
+      },
+      {
+        "gap": "compare_workflows",
+        "problem": "Compare is mentioned but not scoped.",
+        "v2_addition": "Support specimen-to-specimen, specimen-to-reference, mineral-to-mineral, and structure-to-structure compare views."
+      },
+      {
+        "gap": "map_locality_privacy",
+        "problem": "Exact locality is sensitive for some specimens.",
+        "v2_addition": "Add locality precision tiers and public/private masking."
+      },
+      {
+        "gap": "batch_operations",
+        "problem": "Collectors and researchers often ingest many photos and labels at once.",
+        "v2_addition": "Add batch import, rename, tag, locality assignment, and image calibration workflows."
+      }
+    ],
+    "simulation_gaps": [
+      {
+        "gap": "simulation_scope_boundary",
+        "problem": "The line between ideal reference physics and specimen-specific reality is not explicit.",
+        "v2_addition": "Create two distinct domains: ReferenceModelSimulation and SpecimenDerivedInference."
+      },
+      {
+        "gap": "thermodynamic_and_phase_context",
+        "problem": "Simulation direction is mentioned, but there is no model for phase stability, dehydration, polymorphic transition, or P-T conditions.",
+        "v2_addition": "Add ThermodynamicDataset, PhaseTransition, ReactionPath, and StabilityField."
+      },
+      {
+        "gap": "kinetics_and_time",
+        "problem": "Materials change with time, temperature history, and fluid exposure.",
+        "v2_addition": "Add ThermalHistory, ExposureHistory, and KineticConstraint placeholders."
+      }
+    ]
+  },
+  "v2_design_principles": [
+    "Everything important should be traceable to evidence.",
+    "Unknown is a valid state; do not force premature certainty.",
+    "Composite and altered materials are normal, not edge cases.",
+    "Reference truth, observed specimen truth, and inferred truth must remain separate.",
+    "Controlled vocabularies should be explicit and versioned.",
+    "Every measured value must carry units, method, and optional uncertainty.",
+    "Imported data should preserve source, license, and revision history.",
+    "The schema should support serious analysis without requiring every field for casual use."
+  ],
+  "new_entities": {
+    "evidence": {
+      "description": "Any artifact that supports a claim: image, lab result, literature citation, field note, or structural reference.",
+      "fields": [
+        "evidence_id",
+        "evidence_type",
+        "source_type",
+        "source_id",
+        "created_by",
+        "created_at",
+        "trust_score",
+        "notes"
+      ]
+    },
+    "claim": {
+      "description": "A structured assertion about a specimen, mineral, rock, or relationship.",
+      "fields": [
+        "claim_id",
+        "subject_type",
+        "subject_id",
+        "predicate",
+        "object_value",
+        "unit_optional",
+        "status",
+        "confidence",
+        "authored_by",
+        "evidence_ids"
+      ]
+    },
+    "identification_hypothesis": {
+      "description": "A proposed identification that may compete with other identifications.",
+      "fields": [
+        "hypothesis_id",
+        "specimen_id",
+        "target_type",
+        "target_id_or_name",
+        "confidence",
+        "basis_summary",
+        "status",
+        "created_by",
+        "evidence_ids"
+      ]
+    },
+    "assemblage": {
+      "description": "A mineral assemblage associated with a specimen or occurrence.",
+      "fields": [
+        "assemblage_id",
+        "parent_type",
+        "parent_id",
+        "name_optional",
+        "formation_context",
+        "notes"
+      ]
+    },
+    "occurrence_component": {
+      "description": "A component within a composite specimen such as matrix, vein, inclusion, rind, nodule, or host.",
+      "fields": [
+        "component_id",
+        "specimen_id",
+        "component_type",
+        "spatial_relation",
+        "description",
+        "associated_hypotheses"
+      ]
+    },
+    "measurement": {
+      "description": "A general measurement record with method and metadata.",
+      "fields": [
+        "measurement_id",
+        "subject_type",
+        "subject_id",
+        "property_name",
+        "value",
+        "unit",
+        "uncertainty_optional",
+        "method_id",
+        "instrument_id_optional",
+        "operator_optional",
+        "timestamp_optional",
+        "calibration_record_id_optional"
+      ]
+    },
+    "instrument": {
+      "description": "Instrument or acquisition system used for analytical or observational data.",
+      "fields": [
+        "instrument_id",
+        "instrument_type",
+        "manufacturer_optional",
+        "model_optional",
+        "serial_optional",
+        "resolution_optional",
+        "notes"
+      ]
+    },
+    "thin_section": {
+      "description": "Thin section derived from a specimen or locality sample.",
+      "fields": [
+        "thin_section_id",
+        "parent_specimen_id",
+        "preparation_type",
+        "thickness_um_optional",
+        "orientation_optional",
+        "mount_details_optional",
+        "notes"
+      ]
+    },
+    "petrographic_observation": {
+      "description": "Observation under microscope or in hand sample regarding texture, mineral relations, and fabric.",
+      "fields": [
+        "petro_obs_id",
+        "subject_type",
+        "subject_id",
+        "observation_mode",
+        "texture_terms",
+        "fabric_terms",
+        "modal_estimate_optional",
+        "notes",
+        "evidence_ids"
+      ]
+    },
+    "external_identifier": {
+      "description": "Cross-reference to an external authority or database.",
+      "fields": [
+        "external_id",
+        "subject_type",
+        "subject_id",
+        "authority_name",
+        "identifier_value",
+        "url_optional",
+        "match_confidence"
+      ]
+    },
+    "vocabulary_term": {
+      "description": "Governed term used for traits, methods, or categories.",
+      "fields": [
+        "term_id",
+        "vocabulary_set",
+        "preferred_label",
+        "definition_optional",
+        "synonyms",
+        "status",
+        "version"
+      ]
+    },
+    "validation_rule": {
+      "description": "Schema or scientific rule used to detect contradictions or impossible values.",
+      "fields": [
+        "rule_id",
+        "scope",
+        "rule_type",
+        "expression_or_logic",
+        "severity",
+        "message"
+      ]
+    },
+    "reaction_path": {
+      "description": "Conceptual or reference-based transformation pathway between materials.",
+      "fields": [
+        "reaction_path_id",
+        "input_materials",
+        "output_materials",
+        "conditions_optional",
+        "reaction_type",
+        "reference_ids",
+        "confidence"
+      ]
+    },
+    "thermal_history": {
+      "description": "Known or inferred heating/cooling history of a specimen or reference system.",
+      "fields": [
+        "thermal_history_id",
+        "subject_type",
+        "subject_id",
+        "max_temp_optional",
+        "cooling_regime_optional",
+        "metamorphic_or_process_context_optional",
+        "evidence_ids"
+      ]
+    }
+  },
+  "schema_additions": {
+    "new_tables": [
+      "claims",
+      "evidence",
+      "citations",
+      "identification_hypotheses",
+      "assemblages",
+      "occurrence_components",
+      "measurements",
+      "instruments",
+      "calibration_records",
+      "thin_sections",
+      "petrographic_observations",
+      "xrd_patterns",
+      "raman_spectra",
+      "ftir_spectra",
+      "xrf_results",
+      "eds_results",
+      "microprobe_results",
+      "external_identifiers",
+      "source_authorities",
+      "vocabulary_sets",
+      "vocabulary_terms",
+      "record_versions",
+      "rights_records",
+      "import_jobs",
+      "parsing_results",
+      "review_queue",
+      "duplicate_clusters",
+      "validation_rules",
+      "validation_results",
+      "reaction_paths",
+      "alteration_pathways",
+      "thermal_histories",
+      "exposure_histories"
+    ],
+    "new_join_tables": [
+      "claim_evidence",
+      "specimen_assemblages",
+      "assemblage_members",
+      "hypothesis_evidence",
+      "subject_external_ids",
+      "subject_rights_records",
+      "validation_result_subjects",
+      "reaction_path_references"
+    ],
+    "key_indexes": [
+      "specimens(locality_id, acquisition_date)",
+      "minerals(name, mineral_group)",
+      "rocks(name, category)",
+      "measurements(subject_type, subject_id, property_name)",
+      "claims(subject_type, subject_id, predicate)",
+      "identification_hypotheses(specimen_id, confidence)",
+      "external_identifiers(authority_name, identifier_value)",
+      "vocabulary_terms(vocabulary_set, preferred_label)",
+      "images(content_hash)",
+      "localities(country, region, locality_name)"
+    ]
+  },
+  "ontology_and_governance": {
+    "required_vocab_sets": [
+      "luster",
+      "habit",
+      "cleavage_quality",
+      "fracture_type",
+      "diaphaneity",
+      "tenacity",
+      "image_type",
+      "measurement_method",
+      "formation_environment",
+      "deposit_type",
+      "weathering_state",
+      "alteration_type",
+      "texture_terms",
+      "fabric_terms",
+      "locality_precision",
+      "license_type",
+      "confidence_scale"
+    ],
+    "naming_governance": {
+      "requirements": [
+        "support preferred names and synonyms",
+        "support deprecated or historical names",
+        "support varietal and trade names while separating them from canonical species",
+        "support mineral-group and series membership"
+      ]
+    }
+  },
+  "measurement_and_units_model": {
+    "requirements": [
+      "Every numeric observation carries a unit.",
+      "Units are convertible where appropriate.",
+      "Ranges are allowed for uncertain or estimated values.",
+      "Methods must be declared for measurements.",
+      "Calibration and operator metadata are optional but supported.",
+      "Qualitative observations should still support confidence and vocabulary terms."
+    ],
+    "measurement_classes": [
+      "observed_in_field",
+      "observed_in_hand_sample",
+      "measured_lab",
+      "estimated_visual",
+      "computed_from_formula",
+      "imported_from_reference"
+    ]
+  },
+  "image_system_v2": {
+    "gaps_addressed": [
+      "No color calibration metadata",
+      "No scale extraction support",
+      "No image-derivative workflow",
+      "No explicit relationship between raw photo and processed crop/annotated image"
+    ],
+    "v2_additions": {
+      "new_fields": [
+        "content_hash",
+        "parent_image_id_optional",
+        "derivative_type_optional",
+        "color_reference_present",
+        "scale_bar_length_optional",
+        "pixel_size_optional",
+        "white_balance_optional",
+        "capture_context",
+        "processing_history"
+      ],
+      "new_capabilities": [
+        "raw -> crop -> annotation lineage",
+        "content-addressed deduplication",
+        "macro / micro / thin-section / SEM / render classes",
+        "future embedding and visual search compatibility"
+      ]
+    }
+  },
+  "locality_model_v2": {
+    "gaps_addressed": [
+      "No locality hierarchy",
+      "No precision/privacy model",
+      "No geology/context tie-in"
+    ],
+    "v2_additions": {
+      "hierarchy": [
+        "planet",
+        "country",
+        "state_or_region",
+        "county_or_admin_area",
+        "district",
+        "site",
+        "subsite"
+      ],
+      "privacy_fields": [
+        "precision_level",
+        "public_latlon_masked",
+        "restricted_reason"
+      ],
+      "context_fields": [
+        "host_lithology",
+        "tectonic_setting",
+        "deposit_type",
+        "formation_environment",
+        "collection_method"
+      ]
+    }
+  },
+  "analytical_modules_v2": {
+    "minimum_new_modules": [
+      {
+        "module": "xrd",
+        "records": [
+          "pattern metadata",
+          "peak list",
+          "phase interpretation",
+          "file attachment"
+        ]
+      },
+      {
+        "module": "raman",
+        "records": [
+          "spectrum metadata",
+          "peak annotations",
+          "match candidates",
+          "file attachment"
+        ]
+      },
+      {
+        "module": "xrf_or_bulk_chemistry",
+        "records": [
+          "oxide table",
+          "element table",
+          "normalization notes",
+          "LOI optional"
+        ]
+      },
+      {
+        "module": "eds_sem",
+        "records": [
+          "spot analyses",
+          "map references",
+          "image linkage",
+          "semiquantitative notes"
+        ]
+      },
+      {
+        "module": "thin_section",
+        "records": [
+          "preparation details",
+          "PPL/XPL image set",
+          "texture observations",
+          "modal estimates"
+        ]
+      }
+    ]
+  },
+  "simulation_boundary_v2": {
+    "principle": "Never imply specimen-specific atomic certainty from generic reference structures unless explicitly labeled as inference.",
+    "domains": {
+      "reference_model_simulation": {
+        "description": "Idealized reference system based on canonical formula, structure, and literature conditions."
+      },
+      "specimen_derived_inference": {
+        "description": "Interpretation layered onto a specific specimen using observed evidence and optional analytical data."
+      }
+    },
+    "future_simulation_targets": [
+      "formula and stoichiometry engine",
+      "site occupancy explorer",
+      "ideal density from cell parameters",
+      "polymorph comparison",
+      "hydration/dehydration pathways",
+      "reaction network explorer",
+      "phase-transition reference viewer"
+    ]
+  },
+  "workflow_architecture_v2": {
+    "pipelines": [
+      {
+        "name": "specimen_ingest",
+        "steps": [
+          "create specimen shell",
+          "attach raw images",
+          "extract image metadata",
+          "assign provisional locality",
+          "enter initial observations",
+          "create identification hypotheses",
+          "queue for review"
+        ]
+      },
+      {
+        "name": "reference_mineral_ingest",
+        "steps": [
+          "import canonical mineral record",
+          "normalize formula",
+          "map synonyms",
+          "attach structure references",
+          "attach external identifiers",
+          "run validation"
+        ]
+      },
+      {
+        "name": "analytical_data_ingest",
+        "steps": [
+          "register instrument and method",
+          "attach raw file",
+          "parse summary values",
+          "link to specimen/component",
+          "generate claims from findings",
+          "queue curator review"
+        ]
+      },
+      {
+        "name": "duplicate_resolution",
+        "steps": [
+          "hash assets",
+          "cluster similar records",
+          "suggest merges",
+          "retain provenance after merge"
+        ]
+      }
+    ]
+  },
+  "qa_and_validation_v2": {
+    "rule_examples": [
+      "hardness must be within plausible range",
+      "space group must match allowed format",
+      "formula normalization should preserve charge balance when modeled",
+      "rock category and texture should not be contradictory in known invalid combinations",
+      "images marked thin_section should have related thin section or microscopy context",
+      "public locality records cannot expose exact restricted coordinates"
+    ],
+    "quality_scores": [
+      "completeness_score",
+      "provenance_score",
+      "measurement_quality_score",
+      "identification_confidence_score",
+      "reference_alignment_score"
+    ]
+  },
+  "ux_additions_v2": {
+    "new_pages_or_modes": [
+      "Identification Workbench",
+      "Evidence Viewer",
+      "Assemblage / Paragenesis view",
+      "Analytical Data tab",
+      "Petrography tab",
+      "Locality Map with privacy controls",
+      "Validation / Review Queue",
+      "Reference Record diff/version viewer"
+    ],
+    "key_workflows": [
+      "Compare a specimen against multiple candidate minerals",
+      "Trace every claim back to images or lab data",
+      "Browse altered vs canonical material states",
+      "Inspect a mineral as species, series member, and structure reference",
+      "Open one specimen and see hand-sample, microscopy, chemistry, and structural evidence in one place"
+    ]
+  },
+  "priority_matrix": {
+    "must_have_v2": [
+      "evidence and claim system",
+      "identification hypotheses",
+      "measurement model with units and methods",
+      "controlled vocabularies",
+      "external identifiers",
+      "validation rules",
+      "locality hierarchy and privacy",
+      "content-addressed image handling",
+      "import/review pipeline"
+    ],
+    "should_have_v2": [
+      "assemblage and component model",
+      "petrography support",
+      "versioning and changelog",
+      "rights/licensing model",
+      "analytical module placeholders"
+    ],
+    "later_v3_or_v4": [
+      "deep atomistic simulation",
+      "advanced thermodynamic engines",
+      "robust spectral matching",
+      "fully automated image-based identification",
+      "cloud sync or collaborative modes"
+    ]
+  },
+  "proposed_v2_scope": {
+    "headline": "Make the system evidence-based, composite-aware, and analysis-ready.",
+    "deliverables": [
+      "Schema expansion for evidence, claims, hypotheses, measurements, vocabularies, and versions",
+      "Specimen Identification Workbench",
+      "Assemblage / component representation",
+      "Locality hierarchy with privacy controls",
+      "Image lineage and content hashing",
+      "Analytical module scaffolds for XRD, Raman, XRF, EDS, and thin sections",
+      "Validation and review queue",
+      "Import jobs and duplicate detection"
+    ]
+  },
+  "migration_notes": {
+    "from_v1_to_v2": [
+      "Keep existing specimen, mineral, rock, composition, structure, image, and locality concepts.",
+      "Wrap prior direct assertions into Claim records where possible.",
+      "Migrate free-text trait fields gradually to controlled vocabularies.",
+      "Do not break simple collector flows; advanced evidence and method fields can remain optional.",
+      "Preserve V1 usability while making V2 capable of research-grade depth."
+    ]
+  },
+  "recommended_next_files": [
+    "atomiclithosphere_schema_v2.json",
+    "atomiclithosphere_sqlite_schema_v2.sql",
+    "atomiclithosphere_vocabularies_v2.json",
+    "atomiclithosphere_import_pipeline_v2.json",
+    "atomiclithosphere_ui_map_v2.json"
+  ]
+}
